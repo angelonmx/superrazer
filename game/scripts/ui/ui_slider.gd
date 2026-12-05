@@ -37,7 +37,7 @@ func _init() -> void:
 
 func display() -> String:
 	var shown := str(roundi(value))
-	return "%s percent" % shown if unit == "%" else "%s %s" % [shown, unit]
+	return "%s %s" % [shown, Loc.t("percent")] if unit == "%" else "%s %s" % [shown, unit]
 
 
 func nudge(direction: int) -> void:
@@ -68,8 +68,8 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var font := get_theme_default_font()
-	draw_string(font, Vector2(8.0, 34.0), label, HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.65, 30, UiKit.CREAM)
-	draw_string(font, Vector2(size.x - 8.0 - 220.0, 34.0), display().replace(" percent", "%"), HORIZONTAL_ALIGNMENT_RIGHT, 220.0, 28, UiKit.TEAL)
+	draw_string(font, Vector2(8.0, 34.0), Loc.t(label), HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.65, 30, UiKit.CREAM)
+	draw_string(font, Vector2(size.x - 8.0 - 220.0, 34.0), display().replace(" " + Loc.t("percent"), "%"), HORIZONTAL_ALIGNMENT_RIGHT, 220.0, 28, UiKit.TEAL)
 	var top := size.y - KNOB_RADIUS - TRACK_HEIGHT * 0.5 - 6.0
 	var track := Rect2(Vector2(KNOB_RADIUS, top), Vector2(maxf(size.x - 2.0 * KNOB_RADIUS, 1.0), TRACK_HEIGHT))
 	var back := StyleBoxFlat.new()

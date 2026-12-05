@@ -29,7 +29,7 @@ func _ready() -> void:
 	_distance = _label(Vector2(0, 0), Vector2(56, 26), Vector2(420, 60), 46, HORIZONTAL_ALIGNMENT_LEFT)
 	_best = _label(Vector2(0, 0), Vector2(58, 84), Vector2(420, 34), 22, HORIZONTAL_ALIGNMENT_LEFT)
 	_coins = _label(Vector2(1, 0), Vector2(-476, 26), Vector2(420, 60), 46, HORIZONTAL_ALIGNMENT_RIGHT)
-	_label(Vector2(0.5, 0), Vector2(-190, 64), Vector2(380, 30), 18, HORIZONTAL_ALIGNMENT_CENTER).text = "FUEL"
+	_label(Vector2(0.5, 0), Vector2(-190, 64), Vector2(380, 30), 18, HORIZONTAL_ALIGNMENT_CENTER).text = Loc.t("FUEL")
 	_fuel = ProgressBar.new()
 	_fuel.show_percentage = false
 	_fuel.max_value = 1.0
@@ -37,15 +37,15 @@ func _ready() -> void:
 	_fuel_fill.set_corner_radius_all(13)
 	_fuel.add_theme_stylebox_override("fill", _fuel_fill)
 	_place(_fuel, Vector2(0.5, 0), Vector2(-190, 34), Vector2(380, 26))
-	_pedals[false] = _pedal(Vector2(0, 1), Vector2(56, -230), "BRAKE")
-	_pedals[true] = _pedal(Vector2(1, 1), Vector2(-256, -230), "GAS")
+	_pedals[false] = _pedal(Vector2(0, 1), Vector2(56, -230), Loc.t("BRAKE"))
+	_pedals[true] = _pedal(Vector2(1, 1), Vector2(-256, -230), Loc.t("GAS"))
 	_build_overlay()
 
 
 func set_stats(distance_m: float, best_m: float, coins: int, fuel: float) -> void:
 	_distance.text = "%d m" % distance_m
-	_best.text = "BEST %d m" % best_m
-	_coins.text = "%d coins" % coins
+	_best.text = Loc.t("BEST %d m") % best_m
+	_coins.text = Loc.t("%d coins") % coins
 	_fuel.value = fuel
 	_fuel_fill.bg_color = FUEL_LOW if fuel < 0.25 else FUEL_OK
 
@@ -62,7 +62,7 @@ func show_trick(text: String, coins: int, combo: int) -> void:
 			create_tween().tween_property(older, "offset_top", older.offset_top - TRICK_STEP, 0.15)
 	var label := _label(Vector2(0.5, 0), Vector2(-500, TRICK_TOP), Vector2(1000, 56), 40, HORIZONTAL_ALIGNMENT_CENTER)
 	label.label_settings.font_color = TRICK_COLOR
-	label.text = "%s   +%d" % [text, coins] + ("   COMBO x%d" % combo if combo > 1 else "")
+	label.text = "%s   +%d" % [text, coins] + ("   " + Loc.t("COMBO x%d") % combo if combo > 1 else "")
 	label.pivot_offset = Vector2(500, 28)
 	label.scale = Vector2.ONE * 1.5
 	_tricks.append(label)
@@ -90,7 +90,7 @@ func _build_overlay() -> void:
 	add_child(_overlay)
 	_title = _label(Vector2(0.5, 0.5), Vector2(-500, -130), Vector2(1000, 110), 92, HORIZONTAL_ALIGNMENT_CENTER, _overlay)
 	_summary = _label(Vector2(0.5, 0.5), Vector2(-500, -10), Vector2(1000, 60), 40, HORIZONTAL_ALIGNMENT_CENTER, _overlay)
-	_label(Vector2(0.5, 0.5), Vector2(-500, 70), Vector2(1000, 50), 28, HORIZONTAL_ALIGNMENT_CENTER, _overlay).text = "Tap to try again"
+	_label(Vector2(0.5, 0.5), Vector2(-500, 70), Vector2(1000, 50), 28, HORIZONTAL_ALIGNMENT_CENTER, _overlay).text = Loc.t("Tap to try again")
 
 
 func _pedal(anchor: Vector2, offset: Vector2, text: String) -> Panel:

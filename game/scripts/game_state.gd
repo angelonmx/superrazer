@@ -65,6 +65,8 @@ var _sfx_on := true
 
 func _ready() -> void:
 	load_game()
+	AudioBuses.set_music_enabled(_music_on)
+	AudioBuses.set_sfx_enabled(_sfx_on)
 
 
 # Coins
@@ -210,6 +212,7 @@ func set_music(enabled: bool) -> void:
 	if enabled == _music_on:
 		return
 	_music_on = enabled
+	AudioBuses.set_music_enabled(enabled)
 	settings_changed.emit()
 	save_game()
 
@@ -218,6 +221,7 @@ func set_sfx(enabled: bool) -> void:
 	if enabled == _sfx_on:
 		return
 	_sfx_on = enabled
+	AudioBuses.set_sfx_enabled(enabled)
 	settings_changed.emit()
 	save_game()
 

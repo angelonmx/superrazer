@@ -32,8 +32,8 @@ func _build_left_column() -> VBoxContainer:
 func _build_drive_button() -> UiButton:
 	var drive := UiButton.create("", UiButton.Kind.PRIMARY, DRIVE_HEIGHT)
 	drive.name = "Drive"
-	var vehicle_name: String = Catalog.VEHICLES[GameState.selected_vehicle]["name"]
-	var stage_name: String = Catalog.STAGES[GameState.selected_stage]["name"]
+	var vehicle_name: String = Loc.t(Catalog.VEHICLES[GameState.selected_vehicle]["name"])
+	var stage_name: String = Loc.t(Catalog.STAGES[GameState.selected_stage]["name"])
 	drive.set_rows("DRIVE", -1, 72)
 	var detail := UiKit.label("%s  -  %s" % [vehicle_name, stage_name], 26, UiKit.INK)
 	detail.label_settings.shadow_color.a = 0.0
@@ -70,7 +70,7 @@ func _build_right_column() -> VBoxContainer:
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(name_label)
 	var best := GameState.best_for(GameState.selected_stage, GameState.selected_vehicle)
-	var best_text := "Best here: %s m" % UiKit.format_int(int(best)) if best > 0.0 else "No run here yet"
+	var best_text := Loc.t("Best here: %s m") % UiKit.format_int(int(best)) if best > 0.0 else Loc.t("No run here yet")
 	var best_label := UiKit.label(best_text, 24, UiKit.CREAM_DIM)
 	best_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(best_label)

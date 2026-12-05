@@ -13,7 +13,7 @@ var _slide_tween: Tween
 
 static func make_toggle(caption_text: String, is_on: bool) -> UiToggle:
 	var toggle := UiToggle.new()
-	toggle.text = caption_text
+	toggle.text = Loc.t(caption_text)
 	toggle.custom_minimum_size = Vector2(0.0, UiKit.BUTTON_HEIGHT)
 	toggle.toggle_mode = true
 	toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -37,7 +37,7 @@ func _draw() -> void:
 	var knob := track.position + Vector2(TRACK_SIZE.y * 0.5 + travel * _slide, TRACK_SIZE.y * 0.5)
 	draw_circle(knob + Vector2(0.0, 3.0), KNOB_RADIUS, Color(0.0, 0.0, 0.0, 0.25))
 	draw_circle(knob, KNOB_RADIUS, UiKit.CREAM)
-	var state_text := "ON" if button_pressed else "OFF"
+	var state_text := Loc.t("ON") if button_pressed else Loc.t("OFF")
 	var font := get_theme_default_font()
 	var text_x := track.position.x - 78.0
 	draw_string(font, Vector2(text_x, size.y * 0.5 + 10.0), state_text, HORIZONTAL_ALIGNMENT_RIGHT, 64.0, 26, UiKit.TEAL if button_pressed else UiKit.CREAM_DIM)

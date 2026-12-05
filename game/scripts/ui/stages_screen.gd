@@ -12,8 +12,8 @@ var _cards := {}
 
 
 func _ready() -> void:
-	var vehicle_name: String = Catalog.VEHICLES[GameState.selected_vehicle]["name"]
-	var page := build_page("STAGES", "Best distances shown for your %s" % vehicle_name)
+	var vehicle_name: String = Loc.t(Catalog.VEHICLES[GameState.selected_vehicle]["name"])
+	var page := build_page("STAGES", Loc.t("Best distances shown for your %s") % vehicle_name)
 	var row := UiKit.hbox(CARD_GAP)
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(row)
@@ -64,13 +64,13 @@ func _refresh() -> void:
 func _update_best(label: Label, stage_id: String, owned: bool) -> void:
 	var best := GameState.best_for(stage_id, GameState.selected_vehicle)
 	if not owned:
-		label.text = "Locked"
+		label.text = Loc.t("Locked")
 		label.label_settings.font_color = UiKit.ORANGE
 	elif best > 0.0:
-		label.text = "BEST  %s m" % UiKit.format_int(int(best))
+		label.text = Loc.t("BEST  %s m") % UiKit.format_int(int(best))
 		label.label_settings.font_color = UiKit.TEAL
 	else:
-		label.text = "No run yet"
+		label.text = Loc.t("No run yet")
 		label.label_settings.font_color = UiKit.CREAM_DIM
 
 

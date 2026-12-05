@@ -20,7 +20,7 @@ const GAMEPLAY_SCENE := "res://main.tscn"
 const GROUP_MENU := "reader_menu"
 const TAP_MAX_MOVE := 30.0
 const SWIPE_MIN := 70.0
-const DOUBLE_TAP_TIME := 0.4
+const DOUBLE_TAP_TIME := 0.35
 const DOUBLE_TAP_DISTANCE := 90.0
 const MULTI_TAP_TIME := 0.45
 const TRIPLE_WINDOW := 1.4
@@ -38,7 +38,7 @@ var speak_roles := true
 var speak_hints := true
 var announce_screens := true
 var spatial_audio := true
-var voice_id := ""
+var voice_ids := {}
 var rate := 1.0
 var pitch := 1.0
 var volume := 100
@@ -53,6 +53,7 @@ var _gesture_start := 0.0
 var _multi_taps: Array[float] = []
 var _last_tap_time := -10.0
 var _last_tap_pos := Vector2.ZERO
+var _tap_token := 0
 var _screen_sig := ""
 var _busy := false
 
@@ -86,7 +87,8 @@ func load_settings() -> void:
 	speak_hints = bool(cfg.get_value("reader", "speak_hints", true))
 	announce_screens = bool(cfg.get_value("reader", "announce_screens", true))
 	spatial_audio = bool(cfg.get_value("audio", "spatial", true))
-	voice_id = str(cfg.get_value("voice", "id", ""))
+	var saved: Variant = cfg.get_value("voice", "ids", {})
+	voice_ids = saved if saved is Dictionary else {}
 	rate = clampf(float(cfg.get_value("voice", "rate", 1.0)), 0.5, 3.0)
 	pitch = clampf(float(cfg.get_value("voice", "pitch", 1.0)), 0.5, 1.5)
 	volume = clampi(int(cfg.get_value("voice", "volume", 100)), 10, 100)
@@ -101,7 +103,7 @@ func save_settings() -> void:
 	cfg.set_value("reader", "speak_hints", speak_hints)
 	cfg.set_value("reader", "announce_screens", announce_screens)
 	cfg.set_value("audio", "spatial", spatial_audio)
-	cfg.set_value("voice", "id", voice_id)
+	cfg.set_value("voice", "ids", voice_ids)
 	cfg.set_value("voice", "rate", rate)
 	cfg.set_value("voice", "pitch", pitch)
 	cfg.set_value("voice", "volume", volume)
@@ -133,15 +135,28 @@ func set_enabled(value: bool, say := true) -> void:
 func speak(text: String, interrupt := true) -> void:
 	if text.strip_edges().is_empty():
 		return
-	DisplayServer.tts_speak(_speakable(text), _pick_voice(), volume, pitch, rate, 0, interrupt)
+	DisplayServer.tts_speak(_speakable(Loc.t(text)), _pick_voice(), volume, pitch, rate, 0, interrupt)
 
 
 func stop() -> void:
 	DisplayServer.tts_stop()
 
 
+## Voices of the current language (or every voice when none matches).
 func voices() -> Array:
-	return DisplayServer.tts_get_voices()
+	var all: Array = DisplayServer.tts_get_voices()
+	var matching: Array = []
+	for voice: Dictionary in all:
+		if _voice_matches(voice):
+			matching.append(voice)
+	return matching if not matching.is_empty() else all
+
+
+func _voice_matches(voice: Dictionary) -> bool:
+	var code := str(voice.get("language", "")).to_lower().replace("-", "_")
+	if Loc.language == "es":
+		return code.begins_with("es") or code.begins_with("spa")
+	return code.begins_with("en")
 
 
 func voice_name() -> String:
@@ -159,7 +174,7 @@ func cycle_voice() -> void:
 	for i in list.size():
 		if (list[i] as Dictionary).get("id", "") == _pick_voice():
 			index = i
-	voice_id = str((list[posmod(index + 1, list.size())] as Dictionary).get("id", ""))
+	voice_ids[Loc.language] = str((list[posmod(index + 1, list.size())] as Dictionary).get("id", ""))
 	save_settings()
 	if not enabled:
 		speak(SAMPLE_TEXT)
@@ -169,12 +184,10 @@ func _pick_voice() -> String:
 	var list := voices()
 	if list.is_empty():
 		return ""
+	var saved := str(voice_ids.get(Loc.language, ""))
 	for voice: Dictionary in list:
-		if voice.get("id", "") == voice_id:
-			return voice_id
-	var preferred: Array = DisplayServer.tts_get_voices_for_language("en")
-	if not preferred.is_empty():
-		return str(preferred[0])
+		if voice.get("id", "") == saved:
+			return saved
 	return str((list[0] as Dictionary).get("id", ""))
 
 
@@ -252,13 +265,13 @@ func describe(node: Node) -> String:
 	if node is Label:
 		var text := (node as Label).text.strip_edges()
 		if _inside(node, "CoinBadge"):
-			return "%s coins" % text
-		return text
+			return Loc.t("%s coins") % text
+		return Loc.t(text)
 	if node is PipBar:
-		return "%d of %d" % [(node as PipBar).filled, (node as PipBar).total]
+		return Loc.t("%d of %d") % [(node as PipBar).filled, (node as PipBar).total]
 	if node is UiSlider:
 		var slider := node as UiSlider
-		return "%s, %s" % [slider.label, slider.display()]
+		return "%s, %s" % [Loc.t(slider.label), slider.display()]
 	if node is BaseButton:
 		return _describe_button(node as BaseButton)
 	return ""
@@ -275,10 +288,10 @@ func _describe_button(button: BaseButton) -> String:
 		parts.append(own)
 	_collect_labels(button, parts, own.is_empty())
 	if parts.is_empty():
-		parts.append(NODE_NAME_TEXT.get(String(button.name), String(button.name).capitalize()))
+		parts.append(Loc.t(NODE_NAME_TEXT.get(String(button.name), String(button.name).capitalize())))
 	var text := ". ".join(parts)
 	if button.toggle_mode:
-		return "%s, %s" % [text, "on" if button.button_pressed else "off"]
+		return "%s, %s" % [text, Loc.t("on") if button.button_pressed else Loc.t("off")]
 	return text
 
 
@@ -290,7 +303,7 @@ func _collect_labels(node: Node, parts: Array[String], include_title: bool) -> v
 				continue
 			if include_title or text != (parts[0] if not parts.is_empty() else ""):
 				if text.replace(",", "").is_valid_int():
-					text += " coins"
+					text += " " + Loc.t("coins")
 				if not parts.has(text):
 					parts.append(text)
 		_collect_labels(child, parts, include_title)
@@ -309,11 +322,11 @@ func role_text(node: Node) -> String:
 	if not speak_roles:
 		return ""
 	if node is UiSlider:
-		return "slider"
+		return Loc.t("slider")
 	if node is BaseButton:
 		if (node as BaseButton).disabled:
-			return "button, unavailable"
-		return "switch" if (node as BaseButton).toggle_mode else "button"
+			return Loc.t("button, unavailable")
+		return Loc.t("switch") if (node as BaseButton).toggle_mode else Loc.t("button")
 	return ""
 
 
@@ -321,9 +334,9 @@ func hint_text(node: Node) -> String:
 	if not speak_hints:
 		return ""
 	if node is UiSlider:
-		return "Swipe up or down to adjust."
+		return Loc.t("Swipe up or down to adjust.")
 	if node is BaseButton and not (node as BaseButton).disabled:
-		return "Double tap to activate."
+		return Loc.t("Double tap to activate.")
 	return ""
 
 
@@ -518,11 +531,18 @@ func _on_three_finger_tap() -> void:
 func _on_tap(position: Vector2) -> void:
 	var now := _now()
 	if now - _last_tap_time < DOUBLE_TAP_TIME and position.distance_to(_last_tap_pos) < DOUBLE_TAP_DISTANCE:
+		# Second tap: activate whatever has the focus. The first tap has not moved the focus yet.
 		_last_tap_time = -10.0
+		_tap_token += 1
 		activate()
 		return
 	_last_tap_time = now
 	_last_tap_pos = position
+	_tap_token += 1
+	var token := _tap_token
+	await get_tree().create_timer(DOUBLE_TAP_TIME).timeout
+	if token != _tap_token or not enabled:
+		return
 	var item := item_at(position)
 	if item != null:
 		focus_item(item)
@@ -530,6 +550,7 @@ func _on_tap(position: Vector2) -> void:
 
 func _on_swipe(delta: Vector2) -> void:
 	_last_tap_time = -10.0
+	_tap_token += 1
 	if absf(delta.x) >= absf(delta.y):
 		move(1 if delta.x > 0.0 else -1)
 	else:

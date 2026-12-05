@@ -61,10 +61,10 @@ func _ready() -> void:
 ## Shows the panel. `title` is "CRASHED!" or "OUT OF FUEL"; coins_earned is this run's coins.
 ## Call it after GameState.add_coins() so the balance line is up to date.
 func show_results(title: String, distance_m: float, coins_earned: int, is_new_best: bool) -> void:
-	_title.text = title
+	_title.text = Loc.t(title)
 	_title.label_settings.font_color = TITLE_COLORS.get(title, CRASH_COLOR)
-	_coins.text = "+%s coins" % UiKit.format_int(coins_earned)
-	_balance.text = "Bank: %s coins" % UiKit.format_int(GameState.coins)
+	_coins.text = Loc.t("+%s coins") % UiKit.format_int(coins_earned)
+	_balance.text = Loc.t("Bank: %s coins") % UiKit.format_int(GameState.coins)
 	_badge.visible = is_new_best
 	_set_distance(0.0)
 	_dim.visible = true

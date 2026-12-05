@@ -41,7 +41,7 @@ var _scale_tween: Tween
 
 static func create(caption: String, kind: Kind = Kind.PRIMARY, min_height: float = UiKit.BUTTON_HEIGHT, font_size: int = 34) -> UiButton:
 	var button := UiButton.new()
-	button.text = caption
+	button.text = Loc.t(caption)
 	button.custom_minimum_size = Vector2(0.0, min_height)
 	button.apply_kind(kind, font_size)
 	return button
@@ -50,6 +50,7 @@ static func create(caption: String, kind: Kind = Kind.PRIMARY, min_height: float
 func _init() -> void:
 	focus_mode = Control.FOCUS_NONE
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	pressed.connect(Sfx.play_ui_click)
 	button_down.connect(_on_down)
 	button_up.connect(_on_up)
 	resized.connect(_update_pivot)
@@ -86,7 +87,7 @@ func set_rows(title: String, price: int = -1, title_size: int = 26, price_size: 
 	text = ""
 	if _content == null:
 		_build_content()
-	_title.text = title
+	_title.text = Loc.t(title)
 	_title.label_settings.font_size = title_size
 	_price_row.visible = price >= 0
 	_price.text = UiKit.format_int(price) if price >= 0 else ""

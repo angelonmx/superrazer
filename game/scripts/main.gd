@@ -9,6 +9,7 @@ const PX_PER_M := 100.0
 const START_X := 500.0
 const RESULTS_DELAY := 0.9
 const SLOW_MOTION := 0.35
+const ENGINE_PITCH := {"hatchback": 1.05, "pickup": 0.92, "monster": 0.8, "supercar": 1.18}
 const BENCH_BOTS := 3
 const PERF_WINDOW := 5.0
 const STUCK_SPEED := 40.0
@@ -31,6 +32,11 @@ var _best := 0.0
 var _running := true
 var _stopped_for := 0.0
 var _touches := {}
+var _was_grounded := true
+var _air_since := 0.0
+var _last_vy := 0.0
+var _coin_chain := 0
+var _last_coin_time := -10.0
 var _autodrive := false
 var _bench := false
 var _ticks := 0
@@ -45,6 +51,8 @@ func _ready() -> void:
 	_autodrive = _bench or args.has("--autodrive") or FileAccess.file_exists("user://autodrive")
 	_best = GameState.best_for(GameState.selected_stage, GameState.selected_vehicle)
 	var stage_id: String = GameState.selected_stage
+	Sfx.warm_up()
+	Music.shared().play(stage_id)
 	_apply_stage_gravity(stage_id)
 	var backdrop := Backdrop.new()
 	backdrop.configure(stage_id)
@@ -58,6 +66,11 @@ func _ready() -> void:
 	if _bench:
 		for i in BENCH_BOTS:
 			_bots.append(_spawn_vehicle(START_X - 230.0 * (i + 1), true))
+	if not _bench:
+		var engine := EngineSound.new()
+		engine.pitch_bias = float(ENGINE_PITCH.get(GameState.selected_vehicle, 1.0))
+		add_child(engine)
+		engine.bind(_car)
 	_cam = Camera2D.new()
 	_cam.position = _car.position + Vector2(240.0, -60.0)
 	_cam.zoom = Vector2(1.25, 1.25)
@@ -97,6 +110,7 @@ func _physics_process(delta: float) -> void:
 		_car.gas = gas and _running and _fuel > 0.0
 		_car.brake = brake and _running
 	_hud.set_pedals(_car.gas, _car.brake)
+	_landing_sound(delta, body)
 	if _running and not _bench:
 		_tick_run(delta, body)
 	if _bench:
@@ -106,6 +120,18 @@ func _physics_process(delta: float) -> void:
 	_ticks += 1
 	if _autodrive and not _bench and _ticks % 120 == 0:
 		print("t=%ds x=%.0f y=%.0f v=%.0f rot=%.2f grounded=%d" % [_ticks / 120, body.global_position.x, body.global_position.y, body.linear_velocity.length(), body.rotation, _car.grounded])
+
+
+func _landing_sound(delta: float, body: RigidBody2D) -> void:
+	var grounded := _car.grounded > 0
+	if grounded:
+		if not _was_grounded and _air_since > 0.15 and _running:
+			Sfx.play_landing(clampf(_last_vy / 900.0, 0.0, 1.0))
+		_air_since = 0.0
+	else:
+		_air_since += delta
+		_last_vy = maxf(body.linear_velocity.y, 0.0)
+	_was_grounded = grounded
 
 
 func _process(delta: float) -> void:
@@ -144,6 +170,7 @@ func _tick_run(delta: float, body: RigidBody2D) -> void:
 	if _fuel <= 0.0:
 		_stopped_for = _stopped_for + delta if body.linear_velocity.length() < 30.0 else 0.0
 		if _stopped_for > 1.2:
+			Sfx.play_out_of_fuel()
 			_end_run("OUT OF FUEL")
 	if body.global_position.y > _terrain.height_at(body.global_position.x) + 500.0:
 		_end_run("CRASHED!")
@@ -219,7 +246,12 @@ func _spawn_pickup(chunk: Node2D, kind: int, at: Vector2) -> void:
 func _on_collected(kind: int) -> void:
 	if kind == Pickup.COIN:
 		_coins += Catalog.COIN_VALUE
+		var now := Time.get_ticks_msec() / 1000.0
+		_coin_chain = _coin_chain + 1 if now - _last_coin_time < 0.8 else 0
+		_last_coin_time = now
+		Sfx.play_coin(_coin_chain)
 	else:
+		Sfx.play_fuel()
 		_fuel = 1.0
 		_stopped_for = 0.0
 
@@ -228,6 +260,7 @@ func _on_trick_landed(label: String, coins: int, combo: int) -> void:
 	if not _running:
 		return
 	_coins += coins
+	Sfx.play_trick(combo)
 	_hud.show_trick(label, coins, combo)
 	_shake = maxf(_shake, 3.0 + combo)
 	if _autodrive:
@@ -243,6 +276,7 @@ func _on_crashed(vehicle: Vehicle) -> void:
 		return
 	if _autodrive:
 		print("HEAD HIT at x=%.0f" % _car.chassis.global_position.x)
+	Sfx.play_crash()
 	Engine.time_scale = SLOW_MOTION
 	_shake = CRASH_SHAKE
 	_stunts.break_combo()

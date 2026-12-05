@@ -1,0 +1,73 @@
+class_name LocEs
+extends RefCounted
+## Spanish texts, keyed by the English text.
+
+const STRINGS := {
+	# Home
+	"SUPER RAZER": "SUPER RAZER",
+	"Climb the hills. Collect coins. Upgrade.": "Sube las colinas. Junta monedas. Mejora tu auto.",
+	"DRIVE": "CONDUCIR", "GARAGE": "GARAJE", "STAGES": "ESCENARIOS", "SETTINGS": "AJUSTES", "BACK": "ATRÁS", "Back": "Atrás",
+	"Best here: %s m": "Mejor aquí: %s m", "No run here yet": "Aún sin carrera aquí",
+	# Garage
+	"SPEED": "VELOCIDAD", "GRIP": "AGARRE", "STABILITY": "ESTABILIDAD",
+	"Engine": "Motor", "Suspension": "Suspensión", "Tyres": "Llantas", "Fuel tank": "Tanque",
+	"Power +%d%%": "Potencia +%d%%", "Grip +%d%%": "Agarre +%d%%", "Fuel tank +%d%%": "Tanque +%d%%", "Ride quality %d%%": "Calidad de marcha %d%%",
+	"Stock": "De fábrica", "LEVEL %d / %d": "NIVEL %d / %d",
+	"LOCKED": "BLOQUEADO", "SELECTED": "SELECCIONADO", "OWNED": "TUYO",
+	"BUY": "COMPRAR", "SELECT": "SELECCIONAR", "UPGRADE": "MEJORAR", "MAX": "MÁX",
+	"Tap BUY to own it": "Toca COMPRAR para tenerlo", "Need %s more coins": "Faltan %s monedas",
+	"This is your ride": "Este es tu auto", "Tap SELECT to drive it": "Toca SELECCIONAR para manejarlo",
+	"Buy this vehicle to upgrade it": "Compra este vehículo para mejorarlo",
+	"Previous vehicle": "Vehículo anterior", "Next vehicle": "Vehículo siguiente",
+	# Vehicles and stages
+	"Hatchback": "Compacto", "4x4 Pickup": "Pickup 4x4", "Monster Truck": "Monster Truck", "Supercar": "Superdeportivo",
+	"Light, cheap and cheerful. Flips easily.": "Ligero, barato y alegre. Voltea fácil.",
+	"All-wheel drive and a long wheelbase. Climbs anything.": "Tracción total y base larga. Sube lo que sea.",
+	"Huge wheels, soft springs, rolls over everything.": "Ruedas enormes, resortes suaves, pasa por encima de todo.",
+	"Blistering on smooth ground. Terrible on bumps.": "Brutal en suelo liso. Terrible en baches.",
+	"Meadow": "Pradera", "Desert": "Desierto", "Arctic": "Ártico", "Moon": "Luna",
+	"Rolling hills at sunset. Gentle to start, steep later.": "Colinas suaves al atardecer. Tranquilo al inicio, empinado después.",
+	"Long dunes and big jumps. Fuel is scarce.": "Dunas largas y grandes saltos. El combustible escasea.",
+	"Icy slopes under the northern lights. Grip is everything.": "Pendientes heladas bajo la aurora boreal. El agarre lo es todo.",
+	"Low gravity. Enormous air time, easy to over-rotate.": "Poca gravedad. Mucho tiempo en el aire, fácil girar de más.",
+	"Best distances shown for your %s": "Mejores distancias con tu %s", "Locked": "Bloqueado",
+	"BEST  %s m": "MEJOR  %s m", "No run yet": "Sin carreras aún",
+	# Run and results
+	"CRASHED!": "¡CHOCASTE!", "OUT OF FUEL": "SIN COMBUSTIBLE", "DISTANCE": "DISTANCIA", "NEW BEST!": "¡NUEVO RÉCORD!",
+	"RETRY": "REINTENTAR", "+%s coins": "+%s monedas", "Bank: %s coins": "Banco: %s monedas", "%s coins": "%s monedas", "coins": "monedas",
+	"FUEL": "COMBUSTIBLE", "BEST %d m": "MEJOR %d m", "%d coins": "%d monedas", "BRAKE": "FRENO", "GAS": "ACELERAR",
+	"Tap to try again": "Toca para reintentar", "COMBO x%d": "COMBO x%d",
+	"BACKFLIP": "VOLTERETA ATRÁS", "FRONTFLIP": "VOLTERETA ADELANTE", "AIR %.1fs": "AIRE %.1fs",
+	# Settings
+	"GENERAL": "GENERAL", "AUDIO": "AUDIO", "SCREEN READER": "LECTOR DE PANTALLA", "TIPS": "CONSEJOS", "ABOUT": "ACERCA DE",
+	"GITHUB": "GITHUB", "OPEN GITHUB PAGE": "ABRIR PÁGINA DE GITHUB", "VOICE": "VOZ",
+	"Language": "Idioma", "Language: %s": "Idioma: %s",
+	"Music": "Música", "Sound effects": "Efectos de sonido", "Music volume": "Volumen de la música", "Effects volume": "Volumen de efectos", "3D audio": "Audio 3D",
+	"Screen reader": "Lector de pantalla", "Say control types": "Decir tipo de control", "Say hints": "Decir pistas", "Announce screens": "Anunciar pantallas",
+	"Voice: %s": "Voz: %s", "Speech speed": "Velocidad de voz", "Pitch": "Tono", "Voice volume": "Volumen de voz", "TEST VOICE": "PROBAR VOZ",
+	"This is how I sound.": "Así suena mi voz.",
+	"RESET PROGRESS": "BORRAR PROGRESO", "Erase coins, vehicles, stages, upgrades and best distances.": "Borra monedas, vehículos, escenarios, mejoras y mejores distancias.",
+	"Erase everything? This cannot be undone.": "¿Borrar todo? No se puede deshacer.", "CANCEL": "CANCELAR", "YES, ERASE": "SÍ, BORRAR",
+	"Progress erased. You are back to the start.": "Progreso borrado. Volviste al inicio.",
+	"Three-finger triple tap turns the reader on or off outside of driving.": "Tres toques con tres dedos activan o desactivan el lector fuera de la conducción.",
+	"Created by Angelonmx.": "Creado por Angelonmx.",
+	"A redesign of the open-source game Hill Game, built with the Godot engine and made to be played with a built-in screen reader. Free software under the GNU GPL v3.": "Un rediseño del juego de código abierto Hill Game, hecho con el motor Godot y pensado para jugarse con un lector de pantalla integrado. Software libre bajo la licencia GNU GPL v3.",
+	# Tips
+	"Turn the screen reader on or off outside of driving with a three-finger triple tap.": "Activa o desactiva el lector de pantalla fuera de la conducción con tres toques de tres dedos.",
+	"Tap to hear what is under your finger. Swipe right or left to go to the next or previous item.": "Toca para escuchar lo que hay bajo tu dedo. Desliza a la derecha o a la izquierda para ir al elemento siguiente o anterior.",
+	"Double tap anywhere to activate the selected item.": "Toca dos veces en cualquier lugar para activar el elemento seleccionado.",
+	"On a slider, swipe up to increase and down to decrease.": "En un control deslizante, desliza hacia arriba para subir y hacia abajo para bajar.",
+	"A two-finger tap stops the speech.": "Un toque con dos dedos detiene la voz.",
+	"Collect coins to buy and upgrade vehicles in the garage.": "Junta monedas para comprar y mejorar vehículos en el garaje.",
+	"While driving, touch the right half of the screen for gas and the left half for brake.": "Al conducir, toca la mitad derecha de la pantalla para acelerar y la izquierda para frenar.",
+	# Reader phrases
+	"button": "botón", "switch": "interruptor", "slider": "control deslizante", "button, unavailable": "botón, no disponible",
+	"on": "activado", "off": "desactivado", "percent": "por ciento",
+	"Swipe up or down to adjust.": "Desliza hacia arriba o abajo para ajustar.", "Double tap to activate.": "Toca dos veces para activar.",
+	"Screen reader on.": "Lector de pantalla activado.", "Screen reader off.": "Lector de pantalla desactivado.",
+	"Nothing here.": "No hay nada aquí.", "End of screen.": "Fin de la pantalla.", "Start of screen.": "Inicio de la pantalla.",
+	"Not adjustable.": "No se puede ajustar.", "Unavailable.": "No disponible.",
+	"Nothing focused. Swipe right to explore.": "Nada seleccionado. Desliza a la derecha para explorar.",
+	"%d of %d": "%d de %d",
+	"ON": "SÍ", "OFF": "NO",
+}

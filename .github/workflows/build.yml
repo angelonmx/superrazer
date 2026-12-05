@@ -27,7 +27,7 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "build-tools;35.0.1" "platforms;android-35" >/dev/null || true
       - name: Signing key and editor settings
-        # Test builds are debug-signed with a throwaway key made for this run only (nothing stored).
+        # Test builds are debug-signed with the public Android debug key (ci/debug.keystore, password "android"), so they update in place.
         # If the repo owner adds KEYSTORE_B64 and KEYSTORE_PASSWORD (alias "superrazer") as secrets,
         # those are used instead.
         env:
@@ -38,12 +38,11 @@ jobs:
             echo "$KS_B64" | base64 -d > $HOME/sign.keystore
             ALIAS=superrazer
           else
-            KS_PW=$(head -c 24 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 20)
+            cp ci/debug.keystore $HOME/sign.keystore
+            KS_PW=android
             ALIAS=androiddebugkey
-            keytool -genkey -keystore $HOME/sign.keystore -alias $ALIAS -storepass "$KS_PW" -keypass "$KS_PW" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
-          echo "::add-mask::$KS_PW"
-          mkdir -p ~/.config/godot
+                    mkdir -p ~/.config/godot
           {
             echo '[gd_resource type="EditorSettings" format=3]'
             echo '[resource]'

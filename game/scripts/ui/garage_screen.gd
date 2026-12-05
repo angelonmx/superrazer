@@ -189,8 +189,8 @@ func _refresh() -> void:
 	var id := _current_id()
 	var data: Dictionary = Catalog.VEHICLES[id]
 	var owned := GameState.owns_vehicle(id)
-	_name_label.text = data["name"]
-	_blurb.text = data["blurb"]
+	_name_label.text = Loc.t(data["name"])
+	_blurb.text = Loc.t(data["blurb"])
 	var stats: Dictionary = data["stats"]
 	for stat: String in STAT_ORDER:
 		(_stat_bars[stat] as PipBar).configure(STAT_MAX, stats[stat], UiKit.ORANGE if stat == "speed" else UiKit.TEAL)
@@ -207,7 +207,7 @@ func _update_tag(id: String, owned: bool) -> void:
 	if owned:
 		text = "SELECTED" if id == GameState.selected_vehicle else "OWNED"
 		color = UiKit.TEAL if id == GameState.selected_vehicle else UiKit.CREAM
-	_tag_label.text = text
+	_tag_label.text = Loc.t(text)
 	_tag_label.label_settings.font_color = color
 	var style: StyleBoxFlat = _tag_panel.get_theme_stylebox("panel")
 	style.bg_color = Color(color, 0.16)
@@ -227,17 +227,17 @@ func _update_action(id: String, owned: bool) -> void:
 		_action.apply_kind(UiButton.Kind.PRIMARY)
 		_action.set_rows("BUY", price)
 		_action.set_enabled(GameState.can_afford(price))
-		_hint.text = "Tap BUY to own it" if GameState.can_afford(price) else "Need %s more coins" % UiKit.format_int(price - GameState.coins)
+		_hint.text = Loc.t("Tap BUY to own it") if GameState.can_afford(price) else Loc.t("Need %s more coins") % UiKit.format_int(price - GameState.coins)
 	elif id == GameState.selected_vehicle:
 		_action.apply_kind(UiButton.Kind.ACTIVE)
 		_action.set_rows("SELECTED", -1, 32)
 		_action.set_enabled(false)
-		_hint.text = "This is your ride"
+		_hint.text = Loc.t("This is your ride")
 	else:
 		_action.apply_kind(UiButton.Kind.SECONDARY)
 		_action.set_rows("SELECT", -1, 36)
 		_action.set_enabled(true)
-		_hint.text = "Tap SELECT to drive it"
+		_hint.text = Loc.t("Tap SELECT to drive it")
 
 
 func _update_upgrades(id: String, owned: bool) -> void:
@@ -246,8 +246,8 @@ func _update_upgrades(id: String, owned: bool) -> void:
 		var cost := GameState.next_upgrade_cost(id, key)
 		var row: Dictionary = _rows[key]
 		(row["bars"] as PipBar).configure(Catalog.MAX_UPGRADE_LEVEL, level, UiKit.ORANGE if key == "engine" else UiKit.TEAL)
-		(row["level"] as Label).text = "LEVEL %d / %d" % [level, Catalog.MAX_UPGRADE_LEVEL]
-		(row["effect"] as Label).text = _effect_text(key, level) if owned else "Buy this vehicle to upgrade it"
+		(row["level"] as Label).text = Loc.t("LEVEL %d / %d") % [level, Catalog.MAX_UPGRADE_LEVEL]
+		(row["effect"] as Label).text = _effect_text(key, level) if owned else Loc.t("Buy this vehicle to upgrade it")
 		var button := row["button"] as UiButton
 		if cost < 0:
 			button.apply_kind(UiButton.Kind.ACTIVE, 30)
@@ -263,8 +263,8 @@ func _effect_text(key: String, level: int) -> String:
 	var effect := Catalog.upgrade_effect(key, level)
 	var percent := effect * 100.0 if key == "suspension" else (effect - 1.0) * 100.0
 	if level == 0:
-		return "Stock"
-	return EFFECT_TEXT[key] % roundi(percent)
+		return Loc.t("Stock")
+	return Loc.t(EFFECT_TEXT[key]) % roundi(percent)
 
 
 func _on_coins_changed(_coins: int) -> void:
@@ -288,6 +288,7 @@ func _on_action() -> void:
 	var id := _current_id()
 	if not GameState.owns_vehicle(id):
 		if GameState.buy_vehicle(id):
+			Sfx.play_ui_purchase()
 			GameState.select_vehicle(id)
 	else:
 		GameState.select_vehicle(id)
@@ -295,4 +296,5 @@ func _on_action() -> void:
 
 func _on_upgrade(key: String) -> void:
 	if GameState.upgrade(_current_id(), key):
+		Sfx.play_ui_purchase()
 		((_rows[key] as Dictionary)["bars"] as PipBar).flash()

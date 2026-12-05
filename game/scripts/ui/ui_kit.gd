@@ -52,6 +52,7 @@ static func panel(fill: Color = PANEL_FILL, radius: int = PANEL_RADIUS, padding:
 
 
 static func label(caption: String, font_size: int, color: Color = CREAM, outlined: bool = false) -> Label:
+	caption = Loc.t(caption)
 	var settings := LabelSettings.new()
 	settings.font_size = font_size
 	settings.font_color = color

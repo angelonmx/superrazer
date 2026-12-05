@@ -60,11 +60,11 @@ func _on_landed() -> void:
 	var parts: Array[String] = []
 	var coins := 0
 	if flips > 0:
-		var name := "BACKFLIP" if _turned < 0.0 else "FRONTFLIP"
+		var name := Loc.t("BACKFLIP") if _turned < 0.0 else Loc.t("FRONTFLIP")
 		parts.append(name if flips == 1 else "%s x%d" % [name, flips])
 		coins += FLIP_COINS * flips
 	if _air_time >= MIN_AIR_TIME:
-		parts.append("AIR %.1fs" % _air_time)
+		parts.append(Loc.t("AIR %.1fs") % _air_time)
 		coins += int(_air_time * AIR_COINS_PER_SECOND)
 	if parts.is_empty():
 		return

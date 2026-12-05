@@ -20,6 +20,8 @@ func _ready() -> void:
 	_holder.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_holder)
+	Sfx.warm_up()
+	Music.shared().play(GameState.selected_stage)
 	show_screen(GameState.take_pending_screen())
 
 
@@ -68,6 +70,12 @@ func _make_screen(screen_id: String) -> MenuScreen:
 			return StagesScreen.new()
 		"settings":
 			return SettingsScreen.new()
+		"settings_general":
+			return GeneralSettingsScreen.new()
+		"settings_audio":
+			return AudioSettingsScreen.new()
+		"tips":
+			return TipsScreen.new()
 		"about":
 			return AboutScreen.new()
 		"reader":
@@ -76,8 +84,6 @@ func _make_screen(screen_id: String) -> MenuScreen:
 			return ReaderSettingsScreen.new("general")
 		"reader_voice":
 			return ReaderSettingsScreen.new("voice")
-		"reader_audio":
-			return ReaderSettingsScreen.new("audio")
 	return null
 
 

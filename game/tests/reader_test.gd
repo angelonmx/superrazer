@@ -14,6 +14,8 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _ready() -> void:
+	Loc._loaded = true
+	Loc.language = "en"
 	await get_tree().process_frame
 	await _run()
 	await _test_gestures()
