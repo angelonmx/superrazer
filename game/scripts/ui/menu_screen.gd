@@ -5,6 +5,9 @@ extends MarginContainer
 
 signal navigate(screen_id: String)
 
+## Screen the BACK button and the Android back gesture return to.
+var back_target := "main"
+
 const HEADER_GAP := 12
 const BACK_WIDTH := 210.0
 
@@ -33,7 +36,7 @@ func _build_header(title: String, subtitle: String) -> HBoxContainer:
 	back.name = "Back"
 	back.glyph = "back"
 	back.custom_minimum_size.x = BACK_WIDTH
-	back.pressed.connect(go.bind("main"))
+	back.pressed.connect(func() -> void: go(back_target))
 	row.add_child(back)
 	var titles := UiKit.vbox(0)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL

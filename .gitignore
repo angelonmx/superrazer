@@ -24,3 +24,4 @@ target/
 .gradle/
 .idea/
 __pycache__/
+game/android/

@@ -21,6 +21,7 @@ func _ready() -> void:
 	panel.add_child(column)
 	column.add_child(_build_toggle("Music", GameState.music_on, GameState.set_music))
 	column.add_child(_build_toggle("Sound effects", GameState.sfx_on, GameState.set_sfx))
+	column.add_child(_build_links())
 	column.add_child(_build_divider())
 	_reset_box = UiKit.vbox(10)
 	column.add_child(_reset_box)
@@ -29,6 +30,22 @@ func _ready() -> void:
 	_status.visible = false
 	column.add_child(_status)
 	_show_reset(false)
+
+
+func _build_links() -> HBoxContainer:
+	var row := UiKit.hbox(12)
+	for entry: Array in [["SCREEN READER", "reader"], ["ABOUT", "about"]]:
+		var button := UiButton.create(entry[0], UiButton.Kind.SECONDARY, 84.0, 26)
+		button.name = (entry[0] as String).capitalize().replace(" ", "")
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(go.bind(entry[1]))
+		row.add_child(button)
+	var github := AboutScreen.open_github_button()
+	github.text = "GITHUB"
+	github.custom_minimum_size.y = 84.0
+	github.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(github)
+	return row
 
 
 func _build_toggle(title: String, is_on: bool, setter: Callable) -> UiToggle:

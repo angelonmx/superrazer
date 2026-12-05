@@ -39,6 +39,7 @@ var _leaving := false
 
 
 func _ready() -> void:
+	add_to_group(ScreenReader.GROUP_MENU)
 	layer = LAYER
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_dim = ColorRect.new()

@@ -68,6 +68,16 @@ func _make_screen(screen_id: String) -> MenuScreen:
 			return StagesScreen.new()
 		"settings":
 			return SettingsScreen.new()
+		"about":
+			return AboutScreen.new()
+		"reader":
+			return ReaderSettingsScreen.new("root")
+		"reader_general":
+			return ReaderSettingsScreen.new("general")
+		"reader_voice":
+			return ReaderSettingsScreen.new("voice")
+		"reader_audio":
+			return ReaderSettingsScreen.new("audio")
 	return null
 
 
@@ -80,4 +90,4 @@ func _on_navigate(screen_id: String) -> void:
 
 func _go_back() -> void:
 	if _screen_id != HOME:
-		show_screen(HOME)
+		show_screen(_screen.back_target if _screen != null else HOME)

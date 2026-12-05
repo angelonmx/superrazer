@@ -1,0 +1,536 @@
+extends Node
+## Autoload "ScreenReader": a small built-in screen reader with its own speech and gestures.
+##
+## Off by default. A three-finger triple tap turns it on or off on every screen except while
+## driving. While it is on, touches never reach the buttons directly (they are swallowed here)
+## and these gestures work instead:
+##   tap                      focus and read the item under the finger
+##   swipe right / left       next / previous item
+##   double tap               activate the focused item
+##   swipe up / down          on a slider: increase / decrease it
+##   two-finger tap           stop speaking
+##   three-finger triple tap  screen reader on / off
+## Items are the visible buttons, labels, pip bars and sliders of the current screen, in tree order.
+## Speech uses the system text-to-speech engine through DisplayServer.
+
+signal changed
+
+const CFG_PATH := "user://reader.cfg"
+const GAMEPLAY_SCENE := "res://main.tscn"
+const GROUP_MENU := "reader_menu"
+const TAP_MAX_MOVE := 30.0
+const SWIPE_MIN := 70.0
+const DOUBLE_TAP_TIME := 0.4
+const DOUBLE_TAP_DISTANCE := 90.0
+const MULTI_TAP_TIME := 0.45
+const TRIPLE_WINDOW := 1.4
+const SCREEN_SETTLE := 0.35
+const CHANGE_SETTLE := 0.3
+const SAMPLE_TEXT := "This is how I sound."
+const NODE_NAME_TEXT := {
+	"PrevVehicle": "Previous vehicle",
+	"NextVehicle": "Next vehicle",
+	"Back": "Back",
+}
+
+var enabled := false
+var speak_roles := true
+var speak_hints := true
+var announce_screens := true
+var spatial_audio := true
+var voice_id := ""
+var rate := 1.0
+var pitch := 1.0
+var volume := 100
+var music_volume := 1.0
+var sfx_volume := 1.0
+
+var _focus: Node
+var _touches := {}
+var _gesture_max := 0
+var _gesture_moved := false
+var _gesture_start := 0.0
+var _multi_taps: Array[float] = []
+var _last_tap_time := -10.0
+var _last_tap_pos := Vector2.ZERO
+var _screen_sig := ""
+var _busy := false
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	load_settings()
+	apply_audio()
+
+
+func _process(_delta: float) -> void:
+	var sig := _current_signature()
+	if sig == _screen_sig:
+		return
+	_screen_sig = sig
+	_focus = null
+	if enabled and not in_gameplay():
+		_announce_screen()
+	elif in_gameplay():
+		stop()
+
+
+# Settings
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(CFG_PATH) != OK:
+		return
+	enabled = bool(cfg.get_value("reader", "enabled", false))
+	speak_roles = bool(cfg.get_value("reader", "speak_roles", true))
+	speak_hints = bool(cfg.get_value("reader", "speak_hints", true))
+	announce_screens = bool(cfg.get_value("reader", "announce_screens", true))
+	spatial_audio = bool(cfg.get_value("audio", "spatial", true))
+	voice_id = str(cfg.get_value("voice", "id", ""))
+	rate = clampf(float(cfg.get_value("voice", "rate", 1.0)), 0.5, 3.0)
+	pitch = clampf(float(cfg.get_value("voice", "pitch", 1.0)), 0.5, 1.5)
+	volume = clampi(int(cfg.get_value("voice", "volume", 100)), 10, 100)
+	music_volume = clampf(float(cfg.get_value("audio", "music_volume", 1.0)), 0.0, 1.0)
+	sfx_volume = clampf(float(cfg.get_value("audio", "sfx_volume", 1.0)), 0.0, 1.0)
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("reader", "enabled", enabled)
+	cfg.set_value("reader", "speak_roles", speak_roles)
+	cfg.set_value("reader", "speak_hints", speak_hints)
+	cfg.set_value("reader", "announce_screens", announce_screens)
+	cfg.set_value("audio", "spatial", spatial_audio)
+	cfg.set_value("voice", "id", voice_id)
+	cfg.set_value("voice", "rate", rate)
+	cfg.set_value("voice", "pitch", pitch)
+	cfg.set_value("voice", "volume", volume)
+	cfg.set_value("audio", "music_volume", music_volume)
+	cfg.set_value("audio", "sfx_volume", sfx_volume)
+	cfg.save(CFG_PATH)
+
+
+func apply_audio() -> void:
+	AudioBuses.set_music_volume(music_volume)
+	AudioBuses.set_sfx_volume(sfx_volume)
+
+
+func set_enabled(value: bool, say := true) -> void:
+	if enabled == value:
+		return
+	if say:
+		speak("Screen reader on." if value else "Screen reader off.", true)
+	enabled = value
+	_focus = null
+	save_settings()
+	changed.emit()
+	if value and not in_gameplay():
+		_announce_screen(true)
+
+
+# Speech
+
+func speak(text: String, interrupt := true) -> void:
+	if text.strip_edges().is_empty():
+		return
+	DisplayServer.tts_speak(_speakable(text), _pick_voice(), volume, pitch, rate, 0, interrupt)
+
+
+func stop() -> void:
+	DisplayServer.tts_stop()
+
+
+func voices() -> Array:
+	return DisplayServer.tts_get_voices()
+
+
+func voice_name() -> String:
+	for voice: Dictionary in voices():
+		if voice.get("id", "") == _pick_voice():
+			return str(voice.get("name", "Default"))
+	return "Default"
+
+
+func cycle_voice() -> void:
+	var list := voices()
+	if list.is_empty():
+		return
+	var index := -1
+	for i in list.size():
+		if (list[i] as Dictionary).get("id", "") == _pick_voice():
+			index = i
+	voice_id = str((list[posmod(index + 1, list.size())] as Dictionary).get("id", ""))
+	save_settings()
+	if not enabled:
+		speak(SAMPLE_TEXT)
+
+
+func _pick_voice() -> String:
+	var list := voices()
+	if list.is_empty():
+		return ""
+	for voice: Dictionary in list:
+		if voice.get("id", "") == voice_id:
+			return voice_id
+	var preferred: Array = DisplayServer.tts_get_voices_for_language("en")
+	if not preferred.is_empty():
+		return str(preferred[0])
+	return str((list[0] as Dictionary).get("id", ""))
+
+
+## Makes symbols and shouted captions read naturally.
+static func _speakable(text: String) -> String:
+	var out := text.replace("\n", ". ").replace(" / ", " of ").replace("  -  ", ", ").replace(" - ", ", ")
+	if out.begins_with("+"):
+		out = "plus " + out.substr(1)
+	return out.replace("!", ".")
+
+
+# Items
+
+func in_gameplay() -> bool:
+	var scene := get_tree().current_scene
+	if scene == null or scene.scene_file_path != GAMEPLAY_SCENE:
+		return false
+	return get_tree().get_first_node_in_group(GROUP_MENU) == null
+
+
+func _scope() -> Node:
+	var results := get_tree().get_first_node_in_group(GROUP_MENU)
+	return results if results != null else get_tree().current_scene
+
+
+func _current_signature() -> String:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return ""
+	var results := get_tree().get_first_node_in_group(GROUP_MENU)
+	var sig := str(scene.get_instance_id())
+	if results != null:
+		sig += "r" + str(results.get_instance_id())
+	if scene.has_method("current_screen"):
+		var screen: Object = scene.call("current_screen")
+		if screen != null:
+			sig += "s" + str((screen as Object).get_instance_id())
+	return sig
+
+
+## All readable items of the current screen in reading order.
+func collect(root: Node = null) -> Array[Node]:
+	var out: Array[Node] = []
+	var scope := root if root != null else _scope()
+	if scope != null:
+		_walk(scope, out)
+	return out
+
+
+func _walk(node: Node, out: Array[Node]) -> void:
+	if node is CanvasItem and not (node as CanvasItem).visible:
+		return
+	if node is CanvasLayer and not (node as CanvasLayer).visible:
+		return
+	if node is BaseButton or node is UiSlider:
+		if (node as Control).size.x > 1.0:
+			out.append(node)
+		return
+	if node is Label:
+		if not (node as Label).text.strip_edges().is_empty():
+			out.append(node)
+		return
+	if node is PipBar:
+		out.append(node)
+		return
+	for child in node.get_children():
+		_walk(child, out)
+
+
+func is_slider(node: Node) -> bool:
+	return node is UiSlider
+
+
+func describe(node: Node) -> String:
+	if node is Label:
+		var text := (node as Label).text.strip_edges()
+		if _inside(node, "CoinBadge"):
+			return "%s coins" % text
+		return text
+	if node is PipBar:
+		return "%d of %d" % [(node as PipBar).filled, (node as PipBar).total]
+	if node is UiSlider:
+		var slider := node as UiSlider
+		return "%s, %s" % [slider.label, slider.display()]
+	if node is BaseButton:
+		return _describe_button(node as BaseButton)
+	return ""
+
+
+func _describe_button(button: BaseButton) -> String:
+	var parts: Array[String] = []
+	var own := ""
+	if button is Button:
+		own = (button as Button).text.strip_edges()
+	if button is UiButton and not (button as UiButton).caption().is_empty():
+		own = (button as UiButton).caption().strip_edges()
+	if not own.is_empty():
+		parts.append(own)
+	_collect_labels(button, parts, own.is_empty())
+	if parts.is_empty():
+		parts.append(NODE_NAME_TEXT.get(String(button.name), String(button.name).capitalize()))
+	var text := ". ".join(parts)
+	if button.toggle_mode:
+		return "%s, %s" % [text, "on" if button.button_pressed else "off"]
+	return text
+
+
+func _collect_labels(node: Node, parts: Array[String], include_title: bool) -> void:
+	for child in node.get_children():
+		if child is Label and (child as CanvasItem).visible:
+			var text := (child as Label).text.strip_edges()
+			if text.is_empty():
+				continue
+			if include_title or text != (parts[0] if not parts.is_empty() else ""):
+				if text.replace(",", "").is_valid_int():
+					text += " coins"
+				if not parts.has(text):
+					parts.append(text)
+		_collect_labels(child, parts, include_title)
+
+
+func _inside(node: Node, class_name_text: String) -> bool:
+	var parent := node.get_parent()
+	while parent != null:
+		if parent.get_class() == "PanelContainer" and parent.get_script() != null and (parent.get_script() as Script).get_global_name() == class_name_text:
+			return true
+		parent = parent.get_parent()
+	return false
+
+
+func role_text(node: Node) -> String:
+	if not speak_roles:
+		return ""
+	if node is UiSlider:
+		return "slider"
+	if node is BaseButton:
+		if (node as BaseButton).disabled:
+			return "button, unavailable"
+		return "switch" if (node as BaseButton).toggle_mode else "button"
+	return ""
+
+
+func hint_text(node: Node) -> String:
+	if not speak_hints:
+		return ""
+	if node is UiSlider:
+		return "Swipe up or down to adjust."
+	if node is BaseButton and not (node as BaseButton).disabled:
+		return "Double tap to activate."
+	return ""
+
+
+## What is spoken when an item gets the focus.
+func full_text(node: Node) -> String:
+	var parts: Array[String] = [describe(node)]
+	var role := role_text(node)
+	if not role.is_empty():
+		parts.append(role)
+	var hint := hint_text(node)
+	if not hint.is_empty():
+		parts.append(hint)
+	return ". ".join(parts)
+
+
+func focus_item(node: Node) -> void:
+	_focus = node
+	speak(full_text(node), true)
+
+
+func move(step: int) -> void:
+	var items := collect()
+	if items.is_empty():
+		speak("Nothing here.")
+		return
+	var index := items.find(_focus)
+	if index == -1:
+		index = -1 if step > 0 else items.size()
+	var next := index + step
+	if next < 0 or next >= items.size():
+		speak("End of screen." if step > 0 else "Start of screen.", true)
+		return
+	focus_item(items[next])
+
+
+func item_at(position: Vector2) -> Node:
+	var found: Node
+	for item in collect():
+		if item is Control and (item as Control).get_global_rect().has_point(position):
+			found = item
+	return found
+
+
+func adjust(direction: int) -> void:
+	if _focus is UiSlider and is_instance_valid(_focus):
+		var slider := _focus as UiSlider
+		slider.nudge(direction)
+		speak(slider.display(), true)
+	else:
+		speak("Not adjustable.", true)
+
+
+func activate() -> void:
+	if _busy:
+		return
+	if _focus == null or not is_instance_valid(_focus):
+		speak("Nothing focused. Swipe right to explore.")
+		return
+	if _focus is BaseButton:
+		var button := _focus as BaseButton
+		if button.disabled:
+			speak("Unavailable.")
+			return
+		_busy = true
+		var before := _snapshot()
+		var sig := _screen_sig
+		if button.toggle_mode:
+			button.button_pressed = not button.button_pressed
+		button.pressed.emit()
+		await get_tree().create_timer(CHANGE_SETTLE).timeout
+		_busy = false
+		if _screen_sig != sig or _current_signature() != sig:
+			return
+		_speak_changes(before)
+	elif _focus is UiSlider:
+		speak(full_text(_focus), true)
+
+
+func _snapshot() -> Dictionary:
+	var out := {}
+	for item in collect():
+		out[item.get_instance_id()] = describe(item)
+	return out
+
+
+func _speak_changes(before: Dictionary) -> void:
+	var lines: Array[String] = []
+	var focus_changed := false
+	for item in collect():
+		var id := item.get_instance_id()
+		var now := describe(item)
+		if before.get(id, "") != now:
+			if item == _focus:
+				focus_changed = true
+			else:
+				lines.append(now)
+	if focus_changed and is_instance_valid(_focus):
+		lines.push_front(describe(_focus))
+	if not lines.is_empty():
+		speak(". ".join(lines), true)
+
+
+func _announce_screen(force := false) -> void:
+	if not (announce_screens or force):
+		return
+	await get_tree().create_timer(SCREEN_SETTLE).timeout
+	if not enabled or in_gameplay():
+		return
+	var labels: Array[String] = []
+	var results := get_tree().get_first_node_in_group(GROUP_MENU) != null
+	for item in collect():
+		if item is Label:
+			labels.append(describe(item))
+			if not results:
+				break
+	if labels.is_empty():
+		return
+	speak(". ".join(labels) + ".", true)
+
+
+# Gestures
+
+func _input(event: InputEvent) -> void:
+	if in_gameplay():
+		_touches.clear()
+		return
+	if event is InputEventScreenTouch:
+		_on_touch(event as InputEventScreenTouch)
+	elif event is InputEventScreenDrag:
+		_on_drag(event as InputEventScreenDrag)
+	if enabled and (event is InputEventScreenTouch or event is InputEventScreenDrag or event is InputEventMouseButton or event is InputEventMouseMotion):
+		get_viewport().set_input_as_handled()
+
+
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+func _on_touch(event: InputEventScreenTouch) -> void:
+	if event.pressed:
+		if _touches.is_empty():
+			_gesture_max = 0
+			_gesture_moved = false
+			_gesture_start = _now()
+		_touches[event.index] = event.position
+		_gesture_max = maxi(_gesture_max, _touches.size())
+		return
+	if not _touches.has(event.index):
+		return
+	var start: Vector2 = _touches[event.index]
+	_touches.erase(event.index)
+	if _touches.is_empty():
+		_finish_gesture(start, event.position)
+
+
+func _on_drag(event: InputEventScreenDrag) -> void:
+	if _touches.has(event.index):
+		var start: Vector2 = _touches[event.index]
+		if start.distance_to(event.position) > TAP_MAX_MOVE:
+			_gesture_moved = true
+
+
+func _finish_gesture(start: Vector2, end: Vector2) -> void:
+	var elapsed := _now() - _gesture_start
+	if _gesture_max >= 3:
+		if not _gesture_moved and elapsed < MULTI_TAP_TIME:
+			_on_three_finger_tap()
+		return
+	if not enabled:
+		return
+	if _gesture_max == 2:
+		if not _gesture_moved and elapsed < MULTI_TAP_TIME:
+			stop()
+		return
+	var delta := end - start
+	if delta.length() < TAP_MAX_MOVE:
+		_on_tap(end)
+	elif delta.length() >= SWIPE_MIN:
+		_on_swipe(delta)
+
+
+func _on_three_finger_tap() -> void:
+	var now := _now()
+	_multi_taps.append(now)
+	while not _multi_taps.is_empty() and now - _multi_taps[0] > TRIPLE_WINDOW:
+		_multi_taps.pop_front()
+	if _multi_taps.size() >= 3:
+		_multi_taps.clear()
+		set_enabled(not enabled)
+
+
+func _on_tap(position: Vector2) -> void:
+	var now := _now()
+	if now - _last_tap_time < DOUBLE_TAP_TIME and position.distance_to(_last_tap_pos) < DOUBLE_TAP_DISTANCE:
+		_last_tap_time = -10.0
+		activate()
+		return
+	_last_tap_time = now
+	_last_tap_pos = position
+	var item := item_at(position)
+	if item != null:
+		focus_item(item)
+
+
+func _on_swipe(delta: Vector2) -> void:
+	_last_tap_time = -10.0
+	if absf(delta.x) >= absf(delta.y):
+		move(1 if delta.x > 0.0 else -1)
+	else:
+		adjust(1 if delta.y < 0.0 else -1)

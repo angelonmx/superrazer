@@ -5,7 +5,7 @@ It has its own built-in screen reader (speech and touch gestures, off by default
 gameplay, finger-drive controls, vehicles that unlock by level and challenges, and deep
 per-vehicle tuning.
 
-Created by Angelonmx. Built with Godot 4.7 and GDScript.
+A redesign of the open-source game Hill Game, by Angelonmx. Built with Godot 4.7 and GDScript.
 Package: `com.angelonmx.superrazer`
 
 ## Build

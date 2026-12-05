@@ -12,8 +12,10 @@ if [[ -z "$GODOT" || ! -x "$GODOT" ]]; then
   exit 1
 fi
 
+tools/prepare_android.sh
 "$GODOT" --headless --path game --import >/dev/null 2>&1
 "$GODOT" --headless --path game -s res://tests/run_all.gd
+"$GODOT" --headless --path game res://tests/reader_test.tscn
 if [[ "$1" == "test" ]]; then
   exit 0
 fi

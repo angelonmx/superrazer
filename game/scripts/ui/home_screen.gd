@@ -21,7 +21,7 @@ func _ready() -> void:
 func _build_left_column() -> VBoxContainer:
 	var column := UiKit.vbox(18)
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_child(UiKit.label("HILL GAME", 100, UiKit.CREAM, true))
+	column.add_child(UiKit.label("SUPER RAZER", 100, UiKit.CREAM, true))
 	column.add_child(UiKit.label("Climb the hills. Collect coins. Upgrade.", 28, UiKit.CREAM_DIM))
 	column.add_child(UiKit.spacer())
 	column.add_child(_build_drive_button())

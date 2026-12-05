@@ -21,6 +21,8 @@ jobs:
           mkdir -p ~/.local/share/godot/export_templates/4.7.2.stable
           unzip -q t.tpz -d tpl && cp -r tpl/templates/* ~/.local/share/godot/export_templates/4.7.2.stable/
           echo "GODOT=$PWD/Godot_v${V}_linux.x86_64" >> $GITHUB_ENV
+      - name: Android build template (adds the text-to-speech manifest entry)
+        run: tools/prepare_android.sh $HOME/.local/share/godot/export_templates/4.7.2.stable/android_source.zip
       - name: Android SDK
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "build-tools;35.0.1" "platforms;android-35" >/dev/null || true
@@ -44,6 +46,7 @@ jobs:
         run: |
           $GODOT --headless --path game --import >/dev/null 2>&1 || true
           $GODOT --headless --path game -s res://tests/run_all.gd
+          $GODOT --headless --path game res://tests/reader_test.tscn
           mkdir -p build
           $GODOT --headless --path game --export-debug Android ../build/superrazer.apk
           ls -la build
