@@ -57,6 +57,7 @@ var _damping := 1.0
 var _max_spin := 60.0
 var _levels := {}
 var _tyre_bonus := 0.0
+var _brake_mult := 1.0
 var _rigs: Array[VehicleWheel] = []
 var _mounts: Array[Vector2] = []
 var _rests: Array[float] = []
@@ -89,7 +90,13 @@ func _apply_upgrades() -> void:
 	_damping = 1.0 + DAMPING_GAIN * quality
 	_stability = 1.0 + STABILITY_GAIN * quality
 	_max_spin = _spec.max_spin * (1.0 + (_engine - 1.0) * SPIN_SHARE_OF_ENGINE)
-	_tyre_bonus = _spec.base_grip + Catalog.upgrade_effect("tyres", _levels.get("tyres", 0)) - 1.0
+	_max_spin *= Catalog.upgrade_effect("exhaust", _levels.get("exhaust", 0)) * (1.0 + (Catalog.upgrade_effect("ecu", _levels.get("ecu", 0)) - 1.0) * 0.5)
+	_max_spin /= maxf(Catalog.upgrade_effect("aero", _levels.get("aero", 0)) * 0.5 + 0.5, 0.5)
+	_engine *= Catalog.upgrade_effect("intake", _levels.get("intake", 0)) * Catalog.upgrade_effect("ecu", _levels.get("ecu", 0))
+	_stability *= Catalog.upgrade_effect("anti_roll", _levels.get("anti_roll", 0))
+	_brake_mult = Catalog.upgrade_effect("brakes", _levels.get("brakes", 0))
+	_tyre_bonus = _spec.base_grip + Catalog.upgrade_effect("tyres", _levels.get("tyres", 0)) - 1.0 + Catalog.upgrade_effect("differential", _levels.get("differential", 0))
+	gearbox.cut_scale = Catalog.upgrade_effect("transmission", _levels.get("transmission", 0))
 
 
 ## Distance from the chassis origin down to the tyre bottoms at rest. Spawn the vehicle at
@@ -217,7 +224,7 @@ func _apply_drive(i: int, wheel: VehicleWheel, contact_force: float) -> float:
 		torque = _spec.drive_torque * _engine * share * gearbox.torque_mult()
 		direction = 1.0
 	elif brake and wheel.angular_velocity > -_max_spin * BRAKE_SPIN_LIMIT:
-		torque = -_spec.brake_torque
+		torque = -_spec.brake_torque * _brake_mult
 		direction = -1.0
 	wheel.apply_torque(torque)
 	if direction != 0.0 and wheel.touching and _tyre_bonus > 0.0:
@@ -273,8 +280,9 @@ func _static_load(i: int) -> float:
 
 func _make_chassis() -> RigidBody2D:
 	var body := RigidBody2D.new()
-	body.mass = _spec.mass
-	body.inertia = _spec.mass * _spec.gyration * _spec.gyration
+	var weight_mult := Catalog.upgrade_effect("weight", _levels.get("weight", 0))
+	body.mass = _spec.mass * weight_mult
+	body.inertia = body.mass * _spec.gyration * _spec.gyration
 	body.collision_layer = 2
 	body.collision_mask = 1
 	body.center_of_mass_mode = RigidBody2D.CENTER_OF_MASS_MODE_CUSTOM
@@ -282,7 +290,7 @@ func _make_chassis() -> RigidBody2D:
 	body.angular_damp_mode = RigidBody2D.DAMP_MODE_REPLACE
 	body.angular_damp = _spec.angular_damp * _stability
 	body.linear_damp_mode = RigidBody2D.DAMP_MODE_REPLACE
-	body.linear_damp = _spec.linear_damp
+	body.linear_damp = _spec.linear_damp * Catalog.upgrade_effect("aero", _levels.get("aero", 0))
 	var hull := CollisionPolygon2D.new()
 	hull.polygon = _spec.hull
 	body.add_child(hull)
@@ -322,7 +330,7 @@ func _draw_chassis(body: Node2D) -> void:
 
 func _make_wheel(index: int) -> VehicleWheel:
 	var wheel := VehicleWheel.new()
-	wheel.mass = _spec.wheel_mass
+	wheel.mass = _spec.wheel_mass * Catalog.upgrade_effect("wheels", _levels.get("wheels", 0))
 	wheel.collision_layer = 2
 	wheel.collision_mask = 1
 	wheel.contact_monitor = true

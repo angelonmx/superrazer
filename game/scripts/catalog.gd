@@ -6,12 +6,26 @@ extends RefCounted
 const COIN_VALUE := 5
 const MAX_UPGRADE_LEVEL := 10
 const UPGRADE_GROWTH := 1.32
-const UPGRADE_KEYS: Array[String] = ["engine", "suspension", "tyres", "fuel"]
+const UPGRADE_KEYS: Array[String] = ["engine", "intake", "exhaust", "ecu", "transmission", "turbo_kit", "weight", "wheels", "tyres", "differential", "brakes", "suspension", "anti_roll", "aero", "fuel"]
+## Price multiplier against the car's upgrade_base, per upgrade.
+const UPGRADE_COST_MULT := {"engine": 1.0, "intake": 0.7, "exhaust": 0.7, "ecu": 1.1, "transmission": 0.9, "turbo_kit": 1.2, "weight": 0.9,
+	"wheels": 0.8, "tyres": 0.8, "differential": 0.9, "brakes": 0.6, "suspension": 0.8, "anti_roll": 0.7, "aero": 0.9, "fuel": 0.6}
 const UPGRADE_NAMES := {
 	"engine": "Engine",
 	"suspension": "Suspension",
 	"tyres": "Tyres",
 	"fuel": "Fuel tank",
+	"intake": "Air intake", "exhaust": "Exhaust", "ecu": "Engine computer", "transmission": "Transmission",
+	"turbo_kit": "Turbo kit", "weight": "Weight reduction", "wheels": "Light wheels", "differential": "Differential",
+	"brakes": "Brakes", "anti_roll": "Anti-roll bars", "aero": "Aerodynamics",
+}
+## What each upgrade does, spoken in the workshop.
+const UPGRADE_HELP := {
+	"engine": "more power and top speed", "intake": "more power", "exhaust": "higher top speed", "ecu": "a little more power and speed",
+	"transmission": "faster gear changes", "turbo_kit": "stronger turbo that recharges sooner", "weight": "a lighter car, quicker and more agile",
+	"wheels": "lighter wheels that spin up faster", "tyres": "more grip", "differential": "better traction when a wheel slips",
+	"brakes": "stronger brakes", "suspension": "softer, steadier ride", "anti_roll": "less rolling in the air and on bumps",
+	"aero": "less drag, higher speed", "fuel": "a bigger tank",
 }
 
 ## One-off gameplay abilities sold in the shop. Autopilot starts owned.
@@ -89,13 +103,52 @@ const VEHICLES := {
 		"blurb": "The fastest car in the game. Win it by driving 5000 meters in one run.",
 		"stats": {"speed": 5, "grip": 5, "stability": 3}, "tune": {"torque": 1.35, "spin": 1.25, "grip": 0.5},
 	},
+	"city": {
+		"name": "Urban Dart", "price": 1200, "upgrade_base": 110, "base": "hatchback", "hue": 300.0,
+		"blurb": "A nimble city car. Light and eager, a good first upgrade project.",
+		"stats": {"speed": 2, "grip": 3, "stability": 2}, "tune": {"torque": 1.12, "mass": 0.95, "grip": 0.1},
+	},
+	"sprint": {
+		"name": "Street Sprint", "price": 7500, "upgrade_base": 260, "base": "hatchback", "hue": 10.0, "min_level": 5, "gearbox": "auto",
+		"blurb": "An automatic hot hatch. Quick, light and a handful in the air.",
+		"stats": {"speed": 4, "grip": 4, "stability": 2}, "tune": {"torque": 1.5, "spin": 1.2, "grip": 0.4},
+	},
+	"dune": {
+		"name": "Dune Runner", "price": 9000, "upgrade_base": 280, "base": "pickup", "hue": 30.0, "min_level": 6,
+		"blurb": "A light, fast pickup made for sand and big jumps.",
+		"stats": {"speed": 4, "grip": 4, "stability": 3}, "tune": {"torque": 1.4, "spin": 1.18, "mass": 0.92},
+	},
+	"titan": {
+		"name": "Titan Rig", "price": 18000, "upgrade_base": 420, "base": "monster", "hue": 330.0, "min_level": 8,
+		"blurb": "A monster truck with a huge engine. Slow to turn over, hard to stop.",
+		"stats": {"speed": 4, "grip": 5, "stability": 4}, "tune": {"torque": 1.5, "spin": 1.15, "grip": 0.3},
+	},
+	"comet": {
+		"name": "Comet RS", "price": 32000, "upgrade_base": 560, "base": "supercar", "hue": 220.0, "min_level": 12, "gearbox": "auto",
+		"blurb": "An automatic supercar with more grip than the Flame GT.",
+		"stats": {"speed": 5, "grip": 5, "stability": 3}, "tune": {"torque": 1.3, "spin": 1.2, "grip": 0.45},
+	},
+	"bruiser": {
+		"name": "Bruiser", "price": 0, "upgrade_base": 400, "base": "pickup", "hue": 0.0, "gearbox": "auto",
+		"reward": "road_warrior",
+		"blurb": "A tough automatic pickup. Win it with 20 near misses in one run.",
+		"stats": {"speed": 4, "grip": 5, "stability": 5}, "tune": {"torque": 1.55, "spin": 1.18, "grip": 0.4},
+	},
+	"phantom": {
+		"name": "Night Phantom", "price": 0, "upgrade_base": 650, "base": "supercar", "hue": 280.0, "gearbox": "auto",
+		"reward": "inferno_run",
+		"blurb": "A black automatic supercar. Win it by driving 3000 meters in the Inferno.",
+		"stats": {"speed": 5, "grip": 5, "stability": 4}, "tune": {"torque": 1.45, "spin": 1.28, "grip": 0.55},
+	},
 }
 const ENGINE_PITCH := {"hatchback": 1.05, "pickup": 0.92, "monster": 0.8, "supercar": 1.18,
-	"zip": 1.2, "rally": 1.1, "trail": 0.95, "hauler": 0.85, "crusher": 0.75, "skyking": 0.7, "flame": 1.25, "ghost": 1.3}
+	"zip": 1.2, "rally": 1.1, "trail": 0.95, "hauler": 0.85, "crusher": 0.75, "skyking": 0.7, "flame": 1.25, "ghost": 1.3,
+	"city": 1.15, "sprint": 1.3, "dune": 1.0, "titan": 0.72, "comet": 1.35, "bruiser": 0.88, "phantom": 1.4}
 ## Which recorded engine set each car uses (see EngineBank.SETS).
 const ENGINE_SET := {"hatchback": "a", "zip": "c", "rally": "b", "pickup": "d", "trail": "e", "hauler": "d",
-	"monster": "a", "crusher": "d", "skyking": "e", "supercar": "b", "flame": "c", "ghost": "e"}
-const VEHICLE_ORDER: Array[String] = ["hatchback", "zip", "rally", "pickup", "trail", "hauler", "monster", "crusher", "skyking", "supercar", "flame", "ghost"]
+	"monster": "a", "crusher": "d", "skyking": "e", "supercar": "b", "flame": "c", "ghost": "e",
+	"city": "f", "sprint": "g", "dune": "h", "titan": "i", "comet": "j", "bruiser": "k", "phantom": "l"}
+const VEHICLE_ORDER: Array[String] = ["hatchback", "zip", "city", "rally", "sprint", "pickup", "trail", "dune", "hauler", "bruiser", "monster", "crusher", "titan", "skyking", "supercar", "flame", "comet", "ghost", "phantom"]
 
 ## gravity in px/s^2 (100 px = 1 m); friction is the ground's surface friction.
 const STAGES := {
@@ -145,14 +198,44 @@ const STAGES := {
 		"over": {"terrain_seed": 1313, "noise_frequency": 0.0023, "ramp_floor": 0.9, "ramp_dist": 5000.0, "shape_params": {"amp": 1.2}},
 		"blurb": "Violent hills from the very start. The hardest road in the game.",
 	},
+	"mixed": {
+		"name": "Mixed Hills", "price": 3500, "gravity": 820.0, "friction": 0.95, "base": "meadow", "hue": 30.0,
+		"over": {"terrain_seed": 2024, "noise_frequency": 0.0029, "ramp_floor": 0.85, "ramp_dist": 5000.0, "shape_params": {"amp": 1.4}},
+		"blurb": "Short, uneven hills of every size, one after another.",
+	},
+	"giant": {
+		"name": "Giant Dunes", "price": 8500, "gravity": 820.0, "friction": 0.8, "base": "desert", "hue": 20.0,
+		"over": {"terrain_seed": 6612, "ramp_floor": 0.85, "ramp_dist": 5000.0, "shape_params": {"wavelength": 3200.0, "crest": 600.0, "roll": 140.0}},
+		"blurb": "Huge dunes with long climbs and long flights.",
+	},
+	"glacier": {
+		"name": "Glacier", "price": 11000, "gravity": 820.0, "friction": 0.35, "base": "arctic", "hue": -30.0,
+		"over": {"terrain_seed": 8181, "ramp_floor": 0.85, "ramp_dist": 5000.0, "shape_params": {"flat_scale": 0.25, "mask_frequency": 0.0009, "amp": 1.4}},
+		"blurb": "Slick blue ice, steep and uneven. Almost no grip.",
+	},
+	"crater": {
+		"name": "Crater Rim", "price": 16000, "gravity": 330.0, "friction": 0.85, "base": "moon", "hue": -40.0,
+		"over": {"terrain_seed": 9090, "ramp_floor": 0.95, "shape_params": {"cell": 1800.0, "crater_chance": 0.9, "ramp_chance": 1.0}},
+		"blurb": "Crater after crater and ramps everywhere, under low gravity.",
+	},
+	"inferno": {
+		"name": "Inferno", "price": 25000, "gravity": 950.0, "friction": 0.75, "base": "desert", "hue": -60.0,
+		"over": {"terrain_seed": 6666, "ramp_floor": 0.75, "ramp_dist": 5000.0, "shape_params": {"wavelength": 1800.0, "crest": 520.0, "roll": 120.0}},
+		"blurb": "Burning rock, steep drops and heavy gravity. For experts.",
+	},
+	"nightmare": {
+		"name": "Nightmare Road", "price": 40000, "gravity": 900.0, "friction": 0.8, "base": "meadow", "hue": 200.0,
+		"over": {"terrain_seed": 1999, "noise_frequency": 0.0027, "ramp_floor": 0.6, "ramp_dist": 6000.0, "shape_params": {"amp": 1.15}},
+		"blurb": "Relentless, jagged hills from the first meter. The hardest road.",
+	},
 }
-const STAGE_ORDER: Array[String] = ["meadow", "emerald", "desert", "canyon", "arctic", "tundra", "moon", "mars", "volcano", "storm"]
+const STAGE_ORDER: Array[String] = ["meadow", "emerald", "mixed", "desert", "canyon", "giant", "arctic", "tundra", "glacier", "moon", "mars", "crater", "volcano", "storm", "inferno", "nightmare"]
 
 
 ## Coins needed to go from `level` to `level + 1`.
-static func upgrade_cost(vehicle_id: String, level: int) -> int:
+static func upgrade_cost(vehicle_id: String, level: int, key: String = "engine") -> int:
 	var base: int = VEHICLES[vehicle_id]["upgrade_base"]
-	return int(roundf(base * pow(UPGRADE_GROWTH, level) / 10.0)) * 10
+	return int(roundf(base * float(UPGRADE_COST_MULT.get(key, 1.0)) * pow(UPGRADE_GROWTH, level) / 10.0)) * 10
 
 
 ## Multiplier or 0..1 quality for an upgrade at a level (0 = stock).
@@ -168,6 +251,28 @@ static func upgrade_effect(key: String, level: int) -> float:
 			return 1.0 + 0.1 * level
 		"suspension":
 			return float(level) / MAX_UPGRADE_LEVEL
+		"intake":
+			return 1.0 + 0.03 * level
+		"exhaust":
+			return 1.0 + 0.02 * level
+		"ecu":
+			return 1.0 + 0.02 * level
+		"weight":
+			return 1.0 - 0.025 * level
+		"wheels":
+			return 1.0 - 0.03 * level
+		"brakes":
+			return 1.0 + 0.08 * level
+		"differential":
+			return 0.02 * level
+		"anti_roll":
+			return 1.0 + 0.03 * level
+		"aero":
+			return 1.0 - 0.03 * level
+		"transmission":
+			return 1.0 - 0.06 * level
+		"turbo_kit":
+			return 1.0 + 0.04 * level
 	push_error("Unknown upgrade key: %s" % key)
 	return 1.0
 
@@ -194,5 +299,17 @@ const CHALLENGES := {
 	"moon_master": {"name": "Moon master", "text": "Drive 2000 meters on the Moon.", "metric": "distance", "target": 2000, "stage": "moon", "reward": {"car": "skyking"}},
 	"marathon": {"name": "Marathon", "text": "Drive 5000 meters in one run.", "metric": "distance", "target": 5000, "reward": {"car": "ghost"}},
 	"storm_survivor": {"name": "Storm survivor", "text": "Drive 1000 meters on Storm Ridge.", "metric": "distance", "target": 1000, "stage": "storm", "reward": {"coins": 5000}},
+	"road_warrior": {"name": "Road warrior", "text": "Make 20 near misses in one run.", "metric": "near_misses", "target": 20, "reward": {"car": "bruiser"}},
+	"close_call": {"name": "Close call", "text": "Make 5 near misses in one run.", "metric": "near_misses", "target": 5, "reward": {"coins": 1000}},
+	"mixed_run": {"name": "Rolling hills", "text": "Drive 2000 meters on Mixed Hills.", "metric": "distance", "target": 2000, "stage": "mixed", "reward": {"coins": 2000}},
+	"giant_run": {"name": "Dune giant", "text": "Drive 3000 meters on Giant Dunes.", "metric": "distance", "target": 3000, "stage": "giant", "reward": {"coins": 3500}},
+	"glacier_run": {"name": "Cold nerves", "text": "Drive 1500 meters on the Glacier.", "metric": "distance", "target": 1500, "stage": "glacier", "reward": {"coins": 4000}},
+	"crater_run": {"name": "Rim runner", "text": "Drive 2500 meters on Crater Rim.", "metric": "distance", "target": 2500, "stage": "crater", "reward": {"coins": 5000}},
+	"inferno_run": {"name": "Into the fire", "text": "Drive 3000 meters in the Inferno.", "metric": "distance", "target": 3000, "stage": "inferno", "reward": {"car": "phantom"}},
+	"nightmare_run": {"name": "Wake up", "text": "Drive 1500 meters on Nightmare Road.", "metric": "distance", "target": 1500, "stage": "nightmare", "reward": {"coins": 15000}},
+	"acrobat": {"name": "Acrobat", "text": "Land 15 tricks in one run.", "metric": "tricks", "target": 15, "reward": {"coins": 4000}},
+	"super_hunter": {"name": "Super hunter", "text": "Collect 12 super bonuses in one run.", "metric": "bonuses", "target": 12, "reward": {"coins": 6000}},
+	"millionaire_run": {"name": "Big money", "text": "Earn 3000 coins in one run.", "metric": "coins", "target": 3000, "reward": {"coins": 5000}},
+	"long_haul": {"name": "Long haul", "text": "Drive 10000 meters in one run.", "metric": "distance", "target": 10000, "reward": {"coins": 20000}},
 }
-const CHALLENGE_ORDER: Array[String] = ["first_km", "trickster", "bonus_hunter", "rich_run", "desert_run", "arctic_run", "moon_master", "marathon", "storm_survivor"]
+const CHALLENGE_ORDER: Array[String] = ["first_km", "trickster", "close_call", "bonus_hunter", "rich_run", "mixed_run", "desert_run", "arctic_run", "moon_master", "acrobat", "giant_run", "road_warrior", "marathon", "glacier_run", "super_hunter", "storm_survivor", "crater_run", "millionaire_run", "inferno_run", "nightmare_run", "long_haul"]

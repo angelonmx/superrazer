@@ -39,6 +39,9 @@ var _fuel := 1.0
 var _coins := 0
 var _bonuses := 0
 var _tricks := 0
+var _near_misses := 0
+var _near_chain := 0
+var _last_near := -100.0
 var _best := 0.0
 var _running := true
 var _stopped_for := 0.0
@@ -105,6 +108,7 @@ func _ready() -> void:
 		_road = RoadEvents.new()
 		add_child(_road)
 		_road.setup(_car, _terrain, _say)
+		_road.near_miss.connect(_on_near_miss)
 	_cam = Camera2D.new()
 	_cam.position = _car.position + Vector2(240.0, -60.0)
 	_cam.zoom = Vector2(1.25, 1.25)
@@ -273,12 +277,16 @@ func _fire_turbo() -> void:
 	_say("Turbo!")
 
 
+func _turbo_kit() -> float:
+	return Catalog.upgrade_effect("turbo_kit", GameState.upgrade_level(GameState.selected_vehicle, "turbo_kit"))
+
+
 func _tick_turbo(delta: float, body: RigidBody2D) -> void:
 	if _turbo_left > 0.0 and _running:
 		_turbo_left -= delta
-		body.apply_central_force(body.global_transform.x * body.mass * TURBO_ACCEL)
+		body.apply_central_force(body.global_transform.x * body.mass * TURBO_ACCEL * _turbo_kit())
 		if _turbo_left <= 0.0:
-			_turbo_cool = TURBO_COOLDOWN
+			_turbo_cool = TURBO_COOLDOWN / _turbo_kit()
 	elif _turbo_cool > 0.0:
 		_turbo_cool -= delta
 		if _turbo_cool <= 0.0:
@@ -479,6 +487,23 @@ func _on_collected(kind: int) -> void:
 		_stopped_for = 0.0
 
 
+## Passing a car in the next lane at close range pays a bonus. Chain them within 8 seconds for more.
+func _on_near_miss(fast: bool) -> void:
+	if not _running:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	_near_chain = _near_chain + 1 if now - _last_near < 8.0 else 1
+	_last_near = now
+	_near_misses += 1
+	var pay := _boosted((40 if fast else 20) * mini(_near_chain, 5))
+	_coins += pay
+	Sfx.play_trick(mini(_near_chain, 4))
+	if _near_chain > 1:
+		_say(Loc.t("Near miss, chain %d, plus %d coins") % [_near_chain, pay])
+	else:
+		_say(Loc.t("Near miss, plus %d coins") % pay)
+
+
 func _on_trick_landed(label: String, coins: int, combo: int) -> void:
 	if not _running:
 		return
@@ -514,7 +539,7 @@ func _end_run(title: String) -> void:
 	var distance := _distance()
 	var is_best := GameState.record_run(GameState.selected_stage, GameState.selected_vehicle, distance, _coins)
 	GameState.add_coins(_coins)
-	var notes := GameState.complete_challenges({"stage": GameState.selected_stage, "distance": distance, "coins": _coins, "bonuses": _bonuses, "tricks": _tricks})
+	var notes := GameState.complete_challenges({"stage": GameState.selected_stage, "distance": distance, "coins": _coins, "bonuses": _bonuses, "tricks": _tricks, "near_misses": _near_misses})
 	await get_tree().create_timer(RESULTS_DELAY, true, false, true).timeout
 	Engine.time_scale = 1.0
 	var panel := ResultsPanel.new()

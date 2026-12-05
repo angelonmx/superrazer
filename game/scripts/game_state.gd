@@ -114,7 +114,7 @@ func challenge_done(challenge_id: String) -> bool:
 
 
 ## Checks a finished run against every open challenge and pays the rewards. `stats` has
-## stage, distance, coins, bonuses and tricks. Returns one sentence per completed challenge.
+## stage, distance, coins, bonuses, tricks and near_misses. Returns one sentence per completed challenge.
 func complete_challenges(stats: Dictionary) -> Array[String]:
 	var notes: Array[String] = []
 	for id: String in Catalog.CHALLENGE_ORDER:
@@ -236,7 +236,7 @@ func next_upgrade_cost(vehicle_id: String, key: String) -> int:
 	var level := upgrade_level(vehicle_id, key)
 	if level >= Catalog.MAX_UPGRADE_LEVEL:
 		return -1
-	return Catalog.upgrade_cost(vehicle_id, level)
+	return Catalog.upgrade_cost(vehicle_id, level, key)
 
 
 ## Buys one level. Needs an owned vehicle, a known key, a level below the cap and enough coins.

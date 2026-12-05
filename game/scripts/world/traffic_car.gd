@@ -5,6 +5,7 @@ extends AnimatableBody2D
 
 enum Kind { NORMAL, FAST, WOBBLY, TRUCK }
 
+const BASE_DB := -5.0
 static var _hums: Array[AudioStreamWAV] = []
 
 var kind := Kind.NORMAL
@@ -15,6 +16,7 @@ var lane := 0
 var _clock := randf() * 10.0
 var _player: AudioStreamPlayer2D
 var _base_pitch := 1.0
+var _base_wobble := 1.0
 
 
 func _ready() -> void:
@@ -50,16 +52,16 @@ func _ready() -> void:
 		art.add_child(wheel)
 	AudioBuses.ensure()
 	if _hums.is_empty() and not Tones.recorded_hums().is_empty():
-		_hums = Tones.recorded_hums()
+		_hums = Tones.recorded_hums() + Tones.recorded_loops()
 	if _hums.is_empty():
 		_hums = [Tones.car_hum(110.0, 0), Tones.car_hum(88.0, 1), Tones.car_hum(132.0, 2), Tones.car_hum(99.0, 1)]
 	_player = AudioStreamPlayer2D.new()
-	_player.stream = _hums[1 if kind == Kind.TRUCK else randi() % _hums.size()]
-	Lane.make_player(_player, -9.0)
-	_player.pitch_scale = (1.7 if kind == Kind.FAST else (0.7 if kind == Kind.TRUCK else 1.0)) * randf_range(0.9, 1.15)
+	_player.stream = _hums[randi() % _hums.size()]
+	Lane.make_player(_player, BASE_DB)
+	_player.pitch_scale = (1.7 if kind == Kind.FAST else (0.7 if kind == Kind.TRUCK else 1.0)) * randf_range(0.75, 1.35)
 	_base_pitch = _player.pitch_scale
 	add_child(_player)
-	_player.play()
+	_player.play(randf() * 0.8)
 
 
 func _physics_process(delta: float) -> void:
@@ -67,7 +69,7 @@ func _physics_process(delta: float) -> void:
 	var v := speed
 	if kind == Kind.WOBBLY:
 		v *= 1.0 + 0.45 * sin(_clock * 2.2)
-		_player.pitch_scale = _base_pitch * (1.0 + 0.25 * sin(_clock * 2.2))
+		_base_wobble = 1.0 + 0.25 * sin(_clock * 2.2)
 	position.x += v * delta
 	var y := terrain.height_at(position.x)
 	var ahead := terrain.height_at(position.x + 20.0)
@@ -81,4 +83,5 @@ func apply_lane() -> void:
 
 
 func _process(_delta: float) -> void:
-	Lane.place(_player, global_position.x, lane, -9.0)
+	Lane.place(_player, global_position.x, lane, BASE_DB)
+	_player.pitch_scale = _base_pitch * _base_wobble * Lane.doppler(global_position.x)

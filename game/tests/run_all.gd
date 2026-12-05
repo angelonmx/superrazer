@@ -28,7 +28,7 @@ func _test_upgrade_costs() -> void:
 	for id: String in Catalog.VEHICLE_ORDER:
 		var previous := 0
 		for level in Catalog.MAX_UPGRADE_LEVEL:
-			var cost := Catalog.upgrade_cost(id, level)
+			var cost := Catalog.upgrade_cost(id, level, "engine")
 			_check(cost > previous, "%s upgrade cost must rise at level %d (%d <= %d)" % [id, level, cost, previous])
 			_check(cost % 10 == 0, "%s upgrade cost %d should be a round number" % [id, cost])
 			previous = cost

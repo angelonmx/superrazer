@@ -39,8 +39,8 @@ func _upgrade_text(id: String, key: String) -> String:
 	var cost := GameState.next_upgrade_cost(id, key)
 	var name := Loc.t(Catalog.UPGRADE_NAMES[key])
 	if cost < 0:
-		return Loc.t("%s, level %d of %d, fully upgraded") % [name, level, Catalog.MAX_UPGRADE_LEVEL]
-	return Loc.t("%s, level %d of %d, upgrade, costs %d coins") % [name, level, Catalog.MAX_UPGRADE_LEVEL, cost]
+		return Loc.t("%s, level %d of %d, %s, fully upgraded") % [name, level, Catalog.MAX_UPGRADE_LEVEL, Loc.t(Catalog.UPGRADE_HELP[key])]
+	return Loc.t("%s, level %d of %d, %s, upgrade, costs %d coins") % [name, level, Catalog.MAX_UPGRADE_LEVEL, Loc.t(Catalog.UPGRADE_HELP[key]), cost]
 
 
 func _gearbox_text(id: String) -> String:

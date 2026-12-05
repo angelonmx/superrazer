@@ -19,6 +19,8 @@ var automatic := false
 var gear := 1
 var count := MANUAL_GEARS
 var _cut := 0.0
+## Transmission upgrade: 1.0 is stock, lower shifts faster.
+var cut_scale := 1.0
 ## True when the box shifts itself: automatic cars, bots and the autopilot. A manual car driven by
 ## a person waits for shift_up and shift_down.
 var assist := false
@@ -61,7 +63,7 @@ func update(delta: float, spin_fraction: float, gas: bool) -> void:
 		return
 	if gas and gear < count and spin_fraction >= cap_fraction() * UPSHIFT_AT:
 		gear += 1
-		_cut = AUTO_CUT if automatic else MANUAL_CUT
+		_cut = (AUTO_CUT if automatic else MANUAL_CUT) * cut_scale
 		shifted.emit(gear)
 	elif gear > 1 and spin_fraction < cap_of(gear - 1) * DOWNSHIFT_AT:
 		gear -= 1
@@ -72,7 +74,7 @@ func shift_up() -> bool:
 	if gear >= count:
 		return false
 	gear += 1
-	_cut = AUTO_CUT if automatic else MANUAL_CUT
+	_cut = (AUTO_CUT if automatic else MANUAL_CUT) * cut_scale
 	shifted.emit(gear)
 	return true
 

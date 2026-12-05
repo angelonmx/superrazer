@@ -17,16 +17,19 @@ static func _stream(data: PackedByteArray, samples: int) -> AudioStreamWAV:
 
 
 ## A short blip repeated twice a second.
-static func beacon() -> AudioStreamWAV:
+static func beacon(hz: float = 330.0, blips: int = 1) -> AudioStreamWAV:
 	var samples := RATE / 2
 	var data := PackedByteArray()
 	data.resize(samples * 2)
 	var blip := int(RATE * 0.07)
+	var gap := int(RATE * 0.11)
 	for i in samples:
 		var s := 0.0
-		if i < blip:
-			var env := sin(PI * float(i) / blip)
-			s = sin(TAU * 330.0 * i / RATE) * env * 0.8
+		var k := i / gap
+		var local := i - k * gap
+		if k < blips and local < blip:
+			var env := sin(PI * float(local) / blip)
+			s = sin(TAU * hz * i / RATE) * env * 0.8 + sin(TAU * hz * 2.0 * i / RATE) * env * 0.2
 		data.encode_s16(i * 2, int(s * 30000.0))
 	return _stream(data, samples)
 
@@ -65,6 +68,24 @@ static func recorded_hums() -> Array[AudioStreamWAV]:
 			stream.loop_end = stream.data.size() / 2
 			_recorded_hums.append(stream)
 	return _recorded_hums
+
+
+static var _recorded_loops: Array[AudioStreamWAV] = []
+
+
+## The six recorded engine loops, also used for passing traffic.
+static func recorded_loops() -> Array[AudioStreamWAV]:
+	if _recorded_loops.is_empty():
+		for i in 6:
+			var path := "res://audio/engine/loop_%d.wav" % i
+			if not ResourceLoader.exists(path):
+				break
+			var stream := (load(path) as AudioStreamWAV).duplicate() as AudioStreamWAV
+			stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			stream.loop_begin = 0
+			stream.loop_end = stream.data.size() / 2
+			_recorded_loops.append(stream)
+	return _recorded_loops
 
 
 ## A buzzy engine hum at about 110 Hz (whole cycles, so it loops cleanly).

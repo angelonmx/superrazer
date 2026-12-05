@@ -4,6 +4,8 @@ extends Node
 ## rocks that call out their distance, and traffic that comes and goes. Warnings are spoken through
 ## the `say` callable, with the side (right is ahead, left is behind).
 
+signal near_miss(fast: bool)
+
 const PX_PER_M := 100.0
 const MAX_CARS := 3
 const FIRST_CAR_AFTER_M := 40.0
@@ -108,6 +110,9 @@ func _check_cars(px: float) -> void:
 			car.queue_free()
 			_cars.remove_at(i)
 			continue
+		if not car.has_meta("near") and absi(car.lane - Lane.current) == 1 and absf(dx) < 130.0:
+			car.set_meta("near", true)
+			near_miss.emit(car.kind == TrafficCar.Kind.FAST)
 		if not car.warned and absf(dx) / PX_PER_M <= CAR_WARN_M and _approaching(car, dx):
 			car.warned = true
 			_speak(_car_phrase(car, dx))
