@@ -57,6 +57,7 @@ jobs:
           $GODOT --headless --path game --import >/dev/null 2>&1 || true
           $GODOT --headless --path game -s res://tests/run_all.gd
           $GODOT --headless --path game res://tests/reader_test.tscn
+          $GODOT --headless --path game res://tests/screens_test.tscn
           mkdir -p build
           $GODOT --headless --path game --export-debug Android ../build/superrazer.apk
           ls -la build

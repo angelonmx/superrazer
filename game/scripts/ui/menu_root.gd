@@ -70,6 +70,12 @@ func _make_screen(screen_id: String) -> MenuScreen:
 			return StagesScreen.new()
 		"settings":
 			return SettingsScreen.new()
+		"vehicle":
+			return VehicleScreen.new()
+		"workshop":
+			return WorkshopScreen.new()
+		"shop":
+			return ShopScreen.new()
 		"settings_general":
 			return GeneralSettingsScreen.new()
 		"settings_audio":

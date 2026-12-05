@@ -54,6 +54,7 @@ var _selected_vehicle := START_VEHICLE
 var _selected_stage := START_STAGE
 var _owned_vehicles := {}
 var _owned_stages := {}
+var _perks := {"autopilot": true}
 var _upgrades := {}
 var _best := {}
 var _runs := 0
@@ -102,6 +103,22 @@ func buy_vehicle(vehicle_id: String) -> bool:
 		return false
 	_coins -= price
 	_owned_vehicles[vehicle_id] = true
+	_commit()
+	return true
+
+
+func owns_perk(perk_id: String) -> bool:
+	return bool(_perks.get(perk_id, false))
+
+
+func buy_perk(perk_id: String) -> bool:
+	if not Catalog.PERKS.has(perk_id) or owns_perk(perk_id):
+		return false
+	var price: int = Catalog.PERKS[perk_id]["price"]
+	if not can_afford(price):
+		return false
+	_coins -= price
+	_perks[perk_id] = true
 	_commit()
 	return true
 
@@ -297,6 +314,7 @@ func _reset_progress_state() -> void:
 	_selected_stage = START_STAGE
 	_owned_vehicles = {START_VEHICLE: true}
 	_owned_stages = {START_STAGE: true}
+	_perks = {"autopilot": true}
 	_upgrades = {}
 	_best = {}
 	_runs = 0
@@ -324,6 +342,12 @@ func _read_progress(file: ConfigFile) -> void:
 		_owned_vehicles[id] = true
 	for id in _valid_ids(file.get_value("owned", "stages", []), Catalog.STAGES):
 		_owned_stages[id] = true
+	_perks = {"autopilot": true}
+	var saved_perks: Variant = file.get_value("owned", "perks", [])
+	if saved_perks is Array:
+		for id: Variant in saved_perks:
+			if Catalog.PERKS.has(str(id)):
+				_perks[str(id)] = true
 	var vehicle := str(file.get_value("meta", "vehicle", START_VEHICLE))
 	_selected_vehicle = vehicle if owns_vehicle(vehicle) else START_VEHICLE
 	var stage := str(file.get_value("meta", "stage", START_STAGE))
@@ -395,6 +419,7 @@ func _write_meta(file: ConfigFile) -> void:
 func _write_owned(file: ConfigFile) -> void:
 	file.set_value("owned", "vehicles", _owned_vehicles.keys())
 	file.set_value("owned", "stages", _owned_stages.keys())
+	file.set_value("owned", "perks", _perks.keys())
 
 
 func _write_upgrades(file: ConfigFile) -> void:

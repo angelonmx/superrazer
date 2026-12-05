@@ -103,8 +103,8 @@ func _test_gestures() -> void:
 	for item in ScreenReader.collect(garage):
 		texts.append(ScreenReader.describe(item))
 	print("garage items: ", texts)
-	_check(texts.has("Previous vehicle") and texts.has("Next vehicle"), "garage arrows have names")
-	_check(texts.any(func(t: String) -> bool: return t.begins_with("UPGRADE")), "garage upgrade button is read")
+	_check(texts.any(func(t: String) -> bool: return t.begins_with("Hatchback, selected")), "garage car button is read")
+	_check(texts.any(func(t: String) -> bool: return t.contains("locked")), "locked cars say so")
 	_check(not ScreenReader.enabled, "reader is off by default")
 	_three_finger_tap()
 	_three_finger_tap()

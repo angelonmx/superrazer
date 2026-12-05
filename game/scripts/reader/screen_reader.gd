@@ -38,6 +38,7 @@ var speak_roles := true
 var speak_hints := true
 var announce_screens := true
 var spatial_audio := true
+var callouts := true
 var voice_ids := {}
 var rate := 1.0
 var pitch := 1.0
@@ -87,6 +88,7 @@ func load_settings() -> void:
 	speak_hints = bool(cfg.get_value("reader", "speak_hints", true))
 	announce_screens = bool(cfg.get_value("reader", "announce_screens", true))
 	spatial_audio = bool(cfg.get_value("audio", "spatial", true))
+	callouts = bool(cfg.get_value("audio", "callouts", true))
 	var saved: Variant = cfg.get_value("voice", "ids", {})
 	voice_ids = saved if saved is Dictionary else {}
 	rate = clampf(float(cfg.get_value("voice", "rate", 1.0)), 0.5, 3.0)
@@ -103,6 +105,7 @@ func save_settings() -> void:
 	cfg.set_value("reader", "speak_hints", speak_hints)
 	cfg.set_value("reader", "announce_screens", announce_screens)
 	cfg.set_value("audio", "spatial", spatial_audio)
+	cfg.set_value("audio", "callouts", callouts)
 	cfg.set_value("voice", "ids", voice_ids)
 	cfg.set_value("voice", "rate", rate)
 	cfg.set_value("voice", "pitch", pitch)

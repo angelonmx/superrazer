@@ -8,6 +8,8 @@ const TIPS: Array[String] = [
 	"Double tap anywhere to activate the selected item.",
 	"On a slider, swipe up to increase and down to decrease.",
 	"A two-finger tap stops the speech.",
+	"Two fingers swipe up while driving to switch the autopilot on or off. Two fingers swipe down for the turbo, if you own it.",
+	"While driving, a tone follows the car's rotation: higher when the nose is up, lower when it is down, pulsing when it spins in the air.",
 	"Collect coins to buy and upgrade vehicles in the garage.",
 	"While driving, touch the right half of the screen for gas and the left half for brake.",
 ]

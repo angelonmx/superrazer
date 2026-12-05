@@ -47,6 +47,8 @@ var gas := false
 var brake := false
 var grounded := 0
 var is_bot := false
+## Player autopilot: the bot controller drives, but it is switched on and off during a run.
+var autopilot := false
 
 var _spec: VehicleSpec
 var _engine := 1.0
@@ -130,7 +132,7 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if chassis.linear_velocity.length_squared() > RUNAWAY_SPEED * RUNAWAY_SPEED:
 		_calm_down()
-	if is_bot:
+	if is_bot or autopilot:
 		_drive_bot()
 	var axis := chassis.global_transform.y
 	var applied := 0.0

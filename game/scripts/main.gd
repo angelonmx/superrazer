@@ -9,7 +9,10 @@ const PX_PER_M := 100.0
 const START_X := 500.0
 const RESULTS_DELAY := 0.9
 const SLOW_MOTION := 0.35
-const ENGINE_PITCH := {"hatchback": 1.05, "pickup": 0.92, "monster": 0.8, "supercar": 1.18}
+const TURBO_SECONDS := 3.0
+const TURBO_COOLDOWN := 7.0
+const TURBO_ACCEL := 1100.0
+const SWIPE_PIXELS := 150.0
 const BENCH_BOTS := 3
 const PERF_WINDOW := 5.0
 const STUCK_SPEED := 40.0
@@ -33,6 +36,15 @@ var _running := true
 var _stopped_for := 0.0
 var _touches := {}
 var _was_grounded := true
+var _tilt: TiltCue
+var _start_pos := {}
+var _cur_pos := {}
+var _gesture_done := false
+var _autopilot := false
+var _turbo_left := 0.0
+var _turbo_cool := 0.0
+var _next_km := 100
+var _fuel_warned := 0
 var _air_since := 0.0
 var _last_vy := 0.0
 var _coin_chain := 0
@@ -68,9 +80,11 @@ func _ready() -> void:
 			_bots.append(_spawn_vehicle(START_X - 230.0 * (i + 1), true))
 	if not _bench:
 		var engine := EngineSound.new()
-		engine.pitch_bias = float(ENGINE_PITCH.get(GameState.selected_vehicle, 1.0))
+		engine.pitch_bias = float(Catalog.ENGINE_PITCH.get(GameState.selected_vehicle, 1.0))
 		add_child(engine)
 		engine.bind(_car)
+		_tilt = TiltCue.new()
+		add_child(_tilt)
 	_cam = Camera2D.new()
 	_cam.position = _car.position + Vector2(240.0, -60.0)
 	_cam.zoom = Vector2(1.25, 1.25)
@@ -96,10 +110,18 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			_touches[event.index] = _is_gas_side(event.position)
+			_start_pos[event.index] = event.position
+			_cur_pos[event.index] = event.position
 		else:
 			_touches.erase(event.index)
+			_start_pos.erase(event.index)
+			_cur_pos.erase(event.index)
+			if _touches.is_empty():
+				_gesture_done = false
 	elif event is InputEventScreenDrag:
 		_touches[event.index] = _is_gas_side(event.position)
+		_cur_pos[event.index] = event.position
+		_check_two_finger_swipe()
 
 
 func _physics_process(delta: float) -> void:
@@ -111,6 +133,12 @@ func _physics_process(delta: float) -> void:
 		_car.brake = brake and _running
 	_hud.set_pedals(_car.gas, _car.brake)
 	_landing_sound(delta, body)
+	_car.autopilot = _autopilot and _fuel > 0.0 and _running
+	_tick_turbo(delta, body)
+	if _tilt != null and _running:
+		_tilt.update(body.rotation, body.angular_velocity, _car.grounded == 0, delta)
+	elif _tilt != null:
+		_tilt.update(0.0, 0.0, false, delta)
 	if _running and not _bench:
 		_tick_run(delta, body)
 	if _bench:
@@ -120,6 +148,81 @@ func _physics_process(delta: float) -> void:
 	_ticks += 1
 	if _autodrive and not _bench and _ticks % 120 == 0:
 		print("t=%ds x=%.0f y=%.0f v=%.0f rot=%.2f grounded=%d" % [_ticks / 120, body.global_position.x, body.global_position.y, body.linear_velocity.length(), body.rotation, _car.grounded])
+
+
+## Two fingers moving up together toggle the autopilot, moving down together fire the turbo.
+func _check_two_finger_swipe() -> void:
+	if _gesture_done or not _running or _start_pos.size() < 2:
+		return
+	var total := Vector2.ZERO
+	var ids: Array = _start_pos.keys()
+	for id: Variant in ids.slice(0, 2):
+		total += (_cur_pos[id] as Vector2) - (_start_pos[id] as Vector2)
+	total /= 2.0
+	if absf(total.y) < SWIPE_PIXELS or absf(total.y) < absf(total.x):
+		return
+	_gesture_done = true
+	if total.y < 0.0:
+		_toggle_autopilot()
+	else:
+		_fire_turbo()
+
+
+func _say(text: String) -> void:
+	if ScreenReader.callouts:
+		ScreenReader.speak(text, true)
+
+
+func _toggle_autopilot() -> void:
+	if not GameState.owns_perk("autopilot"):
+		_say("You do not have the autopilot. Buy it in the shop.")
+		return
+	_autopilot = not _autopilot
+	Sfx.play_trick(1 if _autopilot else 0)
+	_say("Autopilot on." if _autopilot else "Autopilot off.")
+
+
+func _fire_turbo() -> void:
+	if not GameState.owns_perk("turbo"):
+		_say("You do not have the turbo. Buy it in the shop.")
+		return
+	if _turbo_left > 0.0:
+		return
+	if _turbo_cool > 0.0:
+		_say("Turbo recharging.")
+		return
+	_turbo_left = TURBO_SECONDS
+	Sfx.play_trick(4)
+	_say("Turbo!")
+
+
+func _tick_turbo(delta: float, body: RigidBody2D) -> void:
+	if _turbo_left > 0.0 and _running:
+		_turbo_left -= delta
+		body.apply_central_force(body.global_transform.x * body.mass * TURBO_ACCEL)
+		if _turbo_left <= 0.0:
+			_turbo_cool = TURBO_COOLDOWN
+	elif _turbo_cool > 0.0:
+		_turbo_cool -= delta
+		if _turbo_cool <= 0.0:
+			Sfx.play_coin(3)
+			_say("Turbo ready.")
+
+
+func _announce_progress() -> void:
+	var meters := int(_distance())
+	if meters >= _next_km:
+		_say(Loc.t("%d meters") % (meters / 100 * 100))
+		_next_km = meters / 100 * 100 + 100
+	if _fuel < 0.1 and _fuel_warned < 2:
+		_fuel_warned = 2
+		Sfx.play_out_of_fuel()
+		_say("Fuel almost empty.")
+	elif _fuel < 0.25 and _fuel_warned < 1:
+		_fuel_warned = 1
+		_say("Low fuel.")
+	elif _fuel > 0.4:
+		_fuel_warned = 0
 
 
 func _landing_sound(delta: float, body: RigidBody2D) -> void:
@@ -166,6 +269,7 @@ func _spawn_vehicle(x: float, bot: bool) -> Vehicle:
 
 
 func _tick_run(delta: float, body: RigidBody2D) -> void:
+	_announce_progress()
 	_fuel = maxf(_fuel - delta / FUEL_SECONDS, 0.0)
 	if _fuel <= 0.0:
 		_stopped_for = _stopped_for + delta if body.linear_velocity.length() < 30.0 else 0.0

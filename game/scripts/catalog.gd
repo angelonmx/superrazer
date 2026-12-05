@@ -14,6 +14,13 @@ const UPGRADE_NAMES := {
 	"fuel": "Fuel tank",
 }
 
+## One-off gameplay abilities sold in the shop. Autopilot starts owned.
+const PERKS := {
+	"autopilot": {"name": "Autopilot", "price": 0, "blurb": "Drives for you. Two-finger swipe up toggles it."},
+	"turbo": {"name": "Turbo", "price": 500, "blurb": "A burst of speed. Two-finger swipe down. Recharges after each use."},
+}
+const PERK_ORDER: Array[String] = ["autopilot", "turbo"]
+
 ## stats are 1-5 for the garage UI only; physics numbers live in each vehicle's spec.
 const VEHICLES := {
 	"hatchback": {
@@ -37,6 +44,8 @@ const VEHICLES := {
 		"stats": {"speed": 5, "grip": 3, "stability": 2},
 	},
 }
+## Engine voice per car: below 1.0 is deeper, above is higher.
+const ENGINE_PITCH := {"hatchback": 1.05, "pickup": 0.92, "monster": 0.8, "supercar": 1.18}
 const VEHICLE_ORDER: Array[String] = ["hatchback", "pickup", "monster", "supercar"]
 
 ## gravity in px/s^2 (100 px = 1 m); friction is the ground's surface friction.

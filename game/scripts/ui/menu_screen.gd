@@ -49,3 +49,21 @@ func _build_header(title: String, subtitle: String) -> HBoxContainer:
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(badge)
 	return row
+
+func _list_page(title: String) -> VBoxContainer:
+	var page := build_page(title)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.add_child(scroll)
+	var column := UiKit.vbox(12)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(column)
+	return column
+
+
+func _row_button(text: String, kind: UiButton.Kind = UiButton.Kind.SECONDARY) -> UiButton:
+	var button := UiButton.create("", kind, 104.0, 30)
+	button.text = text
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return button

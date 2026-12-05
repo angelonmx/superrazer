@@ -24,6 +24,9 @@ func _ready() -> void:
 	column.add_child(_toggle("Sound effects", GameState.sfx_on, GameState.set_sfx))
 	column.add_child(_slider("Music volume", ScreenReader.music_volume * 100.0, func(v: float) -> void: _volume("music_volume", v)))
 	column.add_child(_slider("Effects volume", ScreenReader.sfx_volume * 100.0, func(v: float) -> void: _volume("sfx_volume", v)))
+	column.add_child(_toggle("Spoken callouts while driving", ScreenReader.callouts, func(on: bool) -> void:
+		ScreenReader.callouts = on
+		ScreenReader.save_settings()))
 	column.add_child(_toggle("3D audio", ScreenReader.spatial_audio, func(on: bool) -> void:
 		ScreenReader.spatial_audio = on
 		ScreenReader.save_settings()))
