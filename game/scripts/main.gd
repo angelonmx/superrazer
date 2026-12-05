@@ -37,6 +37,8 @@ var _stopped_for := 0.0
 var _touches := {}
 var _was_grounded := true
 var _tilt: TiltCue
+var _road: RoadEvents
+var _pan := 0.0
 var _start_pos := {}
 var _cur_pos := {}
 var _gesture_done := false
@@ -85,6 +87,9 @@ func _ready() -> void:
 		engine.bind(_car)
 		_tilt = TiltCue.new()
 		add_child(_tilt)
+		_road = RoadEvents.new()
+		add_child(_road)
+		_road.setup(_car, _terrain, _say)
 	_cam = Camera2D.new()
 	_cam.position = _car.position + Vector2(240.0, -60.0)
 	_cam.zoom = Vector2(1.25, 1.25)
@@ -135,6 +140,7 @@ func _physics_process(delta: float) -> void:
 	_landing_sound(delta, body)
 	_car.autopilot = _autopilot and _fuel > 0.0 and _running
 	_tick_turbo(delta, body)
+	_update_pan(delta)
 	if _tilt != null and _running:
 		_tilt.update(body.rotation, body.angular_velocity, _car.grounded == 0, delta)
 	elif _tilt != null:
@@ -223,6 +229,15 @@ func _announce_progress() -> void:
 		_say("Low fuel.")
 	elif _fuel > 0.4:
 		_fuel_warned = 0
+
+
+## The engine follows the pedals: gas (right side of the screen) pans it right, brake (left) pans it left.
+func _update_pan(delta: float) -> void:
+	var target := 0.0
+	if ScreenReader.spatial_audio and _running:
+		target = (0.8 if _car.gas else 0.0) - (0.8 if _car.brake else 0.0)
+	_pan = move_toward(_pan, target, 5.0 * delta)
+	AudioBuses.set_engine_pan(_pan)
 
 
 func _landing_sound(delta: float, body: RigidBody2D) -> void:
@@ -334,6 +349,14 @@ func _on_chunk_created(chunk: Node2D, index: int) -> void:
 			var x := group_x + k * 72.0
 			var lift := 72.0 + sin(PI * k / 4.0) * 48.0
 			_spawn_pickup(chunk, Pickup.COIN, Vector2(x, _terrain.height_at(x) - lift))
+	if index >= 2 and _road != null:
+		for offset in [300.0, 2000.0]:
+			if absi(hash(Vector2i(index, int(offset)))) % 3 == 0:
+				var rock := Obstacle.new()
+				var rx: float = x0 + offset
+				rock.position = Vector2(rx, _terrain.height_at(rx) - Obstacle.RADIUS * 0.3)
+				chunk.add_child(rock)
+				_road.add_obstacle(rock)
 	if index > 0 and index % 6 == 4:
 		var fuel_x := x0 + 1500.0
 		_spawn_pickup(chunk, Pickup.FUEL, Vector2(fuel_x, _terrain.height_at(fuel_x) - 66.0))

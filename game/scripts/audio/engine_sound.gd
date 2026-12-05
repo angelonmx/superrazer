@@ -48,7 +48,7 @@ func _ready() -> void:
 	for stream in EngineBank.loops():
 		var player := AudioStreamPlayer.new()
 		player.stream = stream
-		player.bus = AudioBuses.SFX
+		player.bus = AudioBuses.engine_bus()
 		player.volume_db = SILENT_DB
 		add_child(player)
 		_players.append(player)

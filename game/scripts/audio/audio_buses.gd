@@ -6,6 +6,8 @@ extends RefCounted
 const MASTER := &"Master"
 const MUSIC := &"Music"
 const SFX := &"SFX"
+## The engine plays on its own bus under SFX so it can be panned left and right.
+const ENGINE := &"Engine"
 const LIMITER_CEILING_DB := -1.0
 const LIMITER_THRESHOLD_DB := -4.0
 const MIN_LINEAR := 0.0001
@@ -24,6 +26,28 @@ static func ensure() -> void:
 		limiter.ceiling_db = LIMITER_CEILING_DB
 		limiter.threshold_db = LIMITER_THRESHOLD_DB
 		AudioServer.add_bus_effect(index, limiter)
+
+
+static func _ensure_engine() -> AudioEffectPanner:
+	ensure()
+	var index := AudioServer.get_bus_index(ENGINE)
+	if index == -1:
+		index = AudioServer.bus_count
+		AudioServer.add_bus(index)
+		AudioServer.set_bus_name(index, ENGINE)
+		AudioServer.set_bus_send(index, SFX)
+		AudioServer.add_bus_effect(index, AudioEffectPanner.new())
+	return AudioServer.get_bus_effect(index, 0) as AudioEffectPanner
+
+
+## Pans the engine: -1 hard left, 0 centre, 1 hard right.
+static func set_engine_pan(pan: float) -> void:
+	_ensure_engine().pan = clampf(pan, -1.0, 1.0)
+
+
+static func engine_bus() -> StringName:
+	_ensure_engine()
+	return ENGINE
 
 
 static func set_music_enabled(enabled: bool) -> void:

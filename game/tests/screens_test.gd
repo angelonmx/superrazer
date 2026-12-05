@@ -71,6 +71,30 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	print("autopilot x=", game._car.chassis.global_position.x, " turbo left=", game._turbo_left, " cool=", game._turbo_cool)
 	_check(game._car.chassis.global_position.x > 1000.0, "autopilot drives forward")
+	game._road._spawn_timer = 0.0
+	var saw_rock := false
+	var saw_car := false
+	for i in 1800:
+		await get_tree().physics_frame
+		game._fuel = 1.0
+		if false:
+			pass
+		saw_rock = saw_rock or game._road._obstacles.size() > 0
+		saw_car = saw_car or game._road.traffic_count() > 0
+	print("running=", game._running, " fuel=", game._fuel, " rocks near: ", game._road._obstacles.map(func(r): return r.global_position.x))
+	print("rocks=", saw_rock, " cars=", saw_car, " x=", game._car.chassis.global_position.x)
+	_check(saw_rock, "rocks appear on the road")
+	_check(saw_car, "traffic appears on the road")
+	game._car.gas = true
+	game._touches[7] = true
+	for i in 120:
+		await get_tree().physics_frame
+	_check(game._pan > 0.5, "engine pans right on gas: %f" % game._pan)
+	game._touches.erase(7)
+	game._touches[8] = false
+	for i in 120:
+		await get_tree().physics_frame
+	_check(game._pan < -0.5, "engine pans left on brake: %f" % game._pan)
 	print("SCREEN TESTS %d checks, %d failed" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
 

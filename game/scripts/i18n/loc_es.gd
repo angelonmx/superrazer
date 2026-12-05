@@ -97,4 +97,10 @@ const STRINGS := {
 	"Spoken callouts while driving": "Avisos hablados al conducir",
 	"Two fingers swipe up while driving to switch the autopilot on or off. Two fingers swipe down for the turbo, if you own it.": "Mientras conduces, desliza dos dedos hacia arriba para activar o desactivar el piloto automático. Dos dedos hacia abajo para el turbo, si lo tienes.",
 	"While driving, a tone follows the car's rotation: higher when the nose is up, lower when it is down, pulsing when it spins in the air.": "Al conducir, un tono sigue la rotación del auto: más agudo con la nariz arriba, más grave con la nariz abajo, y pulsa cuando gira en el aire.",
+	"obstacle %d meters to the right": "obstáculo a %d metros a la derecha",
+	"car approaching on the right": "auto acercándose por la derecha", "car approaching on the left": "auto acercándose por la izquierda",
+	"car approaching at high speed on the right": "auto acercándose a gran velocidad por la derecha",
+	"car approaching at high speed on the left": "auto acercándose a gran velocidad por la izquierda",
+	"car with a wobbly driver on the right": "auto con un conductor mareado por la derecha",
+	"car with a wobbly driver on the left": "auto con un conductor mareado por la izquierda",
 }
