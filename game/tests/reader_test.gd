@@ -67,7 +67,7 @@ func _run() -> void:
 			toggles += 1
 			var text := ScreenReader.describe(item)
 			_check(text.ends_with("on") or text.ends_with("off"), "toggle reads its state: " + text)
-	_check(toggles == 4, "general page has four toggles")
+	_check(toggles == 5, "general page has five toggles")
 	general.queue_free()
 	var about := AboutScreen.new()
 	_show(about)
