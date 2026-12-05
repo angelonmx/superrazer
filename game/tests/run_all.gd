@@ -8,6 +8,7 @@ var _checks := 0
 
 func _initialize() -> void:
 	_test_upgrade_costs()
+	_test_v09()
 	_test_upgrade_effects()
 	_test_terrain_is_deterministic()
 	_test_stunt_flip_count()
@@ -22,6 +23,26 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		_failures += 1
 		printerr("FAIL: " + message)
+
+
+func _test_v09() -> void:
+	_check(Catalog.VEHICLES.size() >= 50, "at least 50 cars")
+	_check(Catalog.STAGES.size() >= 70, "at least 70 stages")
+	_check(Catalog.UPGRADE_KEYS.size() >= 15, "many upgrades")
+	_check(not Catalog.UPGRADE_KEYS.has("radio"), "no radio upgrade yet")
+	for key: String in Catalog.UPGRADE_KEYS:
+		_check(Catalog.UPGRADE_NAMES.has(key) and Catalog.UPGRADE_HELP.has(key), "upgrade %s has a name and help" % key)
+		_check(Catalog.upgrade_cost("hatchback", 0, key) > 0, "upgrade %s has a price" % key)
+	var sets := {}
+	for id: String in Catalog.VEHICLES:
+		var key := "%s:%.2f" % [Catalog.ENGINE_SET.get(id, "a"), float(Catalog.ENGINE_PITCH.get(id, 1.0))]
+		_check(not sets.has(key), "car %s has its own engine sound" % id)
+		sets[key] = true
+		_check(EngineBank.SETS.has(Catalog.ENGINE_SET.get(id, "a")), "car %s engine set exists" % id)
+	for stage_id: String in Catalog.STAGES:
+		_check(int(Weather.kind_for(stage_id)) >= 0, "stage %s has weather" % stage_id)
+	_check(Gearbox.new(false).count == Gearbox.MANUAL_GEARS, "cars are manual by default")
+	_check(not Catalog.BASE_VEHICLES["hatchback"].has("gearbox"), "the starter car is manual")
 
 
 func _test_upgrade_costs() -> void:

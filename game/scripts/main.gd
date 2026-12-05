@@ -47,6 +47,7 @@ var _near_misses := 0
 var _boost_left := 0.0
 var _prev_gas := false
 var _brake_snd := 0.0
+var _pop_cool := 0.0
 var _slow_left := 0.0
 var _near_chain := 0
 var _last_near := -100.0
@@ -505,6 +506,7 @@ func _random_coin() -> int:
 func _on_collected(kind: int, sub: int) -> void:
 	if kind == Pickup.COIN:
 		var value := _boosted(_random_coin())
+		Weather.dbg("coin %d" % value)
 		_coins += value
 		var now := Time.get_ticks_msec() / 1000.0
 		_coin_chain = _coin_chain + 1 if now - _last_coin_time < 0.8 else 0
@@ -522,6 +524,7 @@ func _on_collected(kind: int, sub: int) -> void:
 
 
 func _collect_bonus(sub: int) -> void:
+	Weather.dbg("bonus %d" % sub)
 	match sub:
 		Pickup.B_SUPER:
 			_bonuses += 1
@@ -561,8 +564,11 @@ func _tick_car_sounds(delta: float, body: RigidBody2D) -> void:
 		_prev_gas = false
 		return
 	var level := GameState.upgrade_level(GameState.selected_vehicle, "exhaust")
-	if level > 0 and _prev_gas and not _car.gas and _car.spin_ratio() > 0.4:
+	_pop_cool -= delta
+	if level > 0 and _prev_gas and not _car.gas and _car.spin_ratio() > 0.4 and _pop_cool <= 0.0:
+		_pop_cool = 0.6
 		var pops := randi_range(1, 1 + level / 3)
+		Weather.dbg("pops %d" % pops)
 		for i in pops:
 			get_tree().create_timer(0.07 * i + randf() * 0.05).timeout.connect(Sfx.play_pop.bind(randf() < 0.1 * level))
 	_prev_gas = _car.gas
@@ -601,6 +607,7 @@ func _on_near_miss(fast: bool) -> void:
 	_near_chain = _near_chain + 1 if now - _last_near < 8.0 else 1
 	_last_near = now
 	_near_misses += 1
+	Weather.dbg("near miss")
 	var pay := _boosted((40 if fast else 20) * mini(_near_chain, 5))
 	_coins += pay
 	Sfx.play_trick(mini(_near_chain, 4))

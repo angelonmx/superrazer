@@ -79,6 +79,7 @@ func _process(delta: float) -> void:
 
 
 func _bump(info: Dictionary) -> void:
+	Weather.dbg("animal bump " + str(info["name"]))
 	var body := car.chassis
 	body.apply_central_impulse(Vector2(-body.mass * 260.0, -body.mass * 180.0))
 	Sfx.play_crash()

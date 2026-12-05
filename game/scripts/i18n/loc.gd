@@ -35,7 +35,7 @@ static func reread() -> void:
 static func t(text: String) -> String:
 	ensure()
 	if language == "es":
-		return str(LocEs.STRINGS.get(text, LocEs2.STRINGS.get(text, text)))
+		return str(LocEs.STRINGS.get(text, LocEs2.STRINGS.get(text, CatalogGen.spanish().get(text, text))))
 	return text
 
 

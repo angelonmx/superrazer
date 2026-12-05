@@ -17,6 +17,12 @@ const ANIMAL_GAP := [22.0, 40.0]
 
 static var _streams := {}
 
+
+static func dbg(text: String) -> void:
+	if FileAccess.file_exists("user://autodrive"):
+		print("DBG ", text)
+
+
 var kind := Kind.RAIN
 var raining := false
 
@@ -100,6 +106,7 @@ func _process(delta: float) -> void:
 
 func _start_event() -> void:
 	_left = randf_range(LENGTH[0], LENGTH[1])
+	dbg("weather start kind %d for %.0fs" % [kind, _left])
 	_timer = _left + randf_range(GAP[0], GAP[1])
 	raining = true
 	_event.stream = _stream("evt_%d" % kind)
@@ -210,6 +217,7 @@ func _make_particles() -> CPUParticles2D:
 func _spawn_animal() -> void:
 	if _active_animals.size() >= 2:
 		return
+	dbg("animal spawn")
 	var animal := Animal.new()
 	animal.kind = randi() % Animal.KINDS.size()
 	animal.lane = randi_range(-1, 1)

@@ -39,7 +39,7 @@ const PERKS := {
 const PERK_ORDER: Array[String] = ["autopilot", "turbo", "fuel_saver", "coin_boost", "bonus_boost"]
 
 ## stats are 1-5 for the garage UI only; physics numbers live in each vehicle's spec.
-const VEHICLES := {
+const BASE_VEHICLES := {
 	"hatchback": {
 		"name": "Hatchback", "price": 0, "upgrade_base": 120,
 		"blurb": "Light, cheap and cheerful. Flips easily.",
@@ -141,17 +141,17 @@ const VEHICLES := {
 		"stats": {"speed": 5, "grip": 5, "stability": 4}, "tune": {"torque": 1.45, "spin": 1.28, "grip": 0.55},
 	},
 }
-const ENGINE_PITCH := {"hatchback": 1.05, "pickup": 0.92, "monster": 0.8, "supercar": 1.18,
+const BASE_ENGINE_PITCH := {"hatchback": 1.05, "pickup": 0.92, "monster": 0.8, "supercar": 1.18,
 	"zip": 1.2, "rally": 1.1, "trail": 0.95, "hauler": 0.85, "crusher": 0.75, "skyking": 0.7, "flame": 1.25, "ghost": 1.3,
 	"city": 1.15, "sprint": 1.3, "dune": 1.0, "titan": 0.72, "comet": 1.35, "bruiser": 0.88, "phantom": 1.4}
 ## Which recorded engine set each car uses (see EngineBank.SETS).
-const ENGINE_SET := {"hatchback": "a", "zip": "c", "rally": "b", "pickup": "d", "trail": "e", "hauler": "d",
+const BASE_ENGINE_SET := {"hatchback": "a", "zip": "c", "rally": "b", "pickup": "d", "trail": "e", "hauler": "d",
 	"monster": "a", "crusher": "d", "skyking": "e", "supercar": "b", "flame": "c", "ghost": "e",
 	"city": "f", "sprint": "g", "dune": "h", "titan": "i", "comet": "j", "bruiser": "k", "phantom": "l"}
-const VEHICLE_ORDER: Array[String] = ["hatchback", "zip", "city", "rally", "sprint", "pickup", "trail", "dune", "hauler", "bruiser", "monster", "crusher", "titan", "skyking", "supercar", "flame", "comet", "ghost", "phantom"]
+const BASE_VEHICLE_ORDER: Array[String] = ["hatchback", "zip", "city", "rally", "sprint", "pickup", "trail", "dune", "hauler", "bruiser", "monster", "crusher", "titan", "skyking", "supercar", "flame", "comet", "ghost", "phantom"]
 
 ## gravity in px/s^2 (100 px = 1 m); friction is the ground's surface friction.
-const STAGES := {
+const BASE_STAGES := {
 	"meadow": {
 		"name": "Meadow", "price": 0, "gravity": 820.0, "friction": 1.0,
 		"blurb": "Rolling hills at sunset. Gentle to start, steep later.",
@@ -229,7 +229,7 @@ const STAGES := {
 		"blurb": "Relentless, jagged hills from the first meter. The hardest road.",
 	},
 }
-const STAGE_ORDER: Array[String] = ["meadow", "emerald", "mixed", "desert", "canyon", "giant", "arctic", "tundra", "glacier", "moon", "mars", "crater", "volcano", "storm", "inferno", "nightmare"]
+const BASE_STAGE_ORDER: Array[String] = ["meadow", "emerald", "mixed", "desert", "canyon", "giant", "arctic", "tundra", "glacier", "moon", "mars", "crater", "volcano", "storm", "inferno", "nightmare"]
 
 
 ## Coins needed to go from `level` to `level + 1`.
@@ -289,7 +289,7 @@ static func distance_for_level(level: int) -> float:
 
 ## Challenges. metric: "distance", "coins", "bonuses" or "tricks", all measured in a single run.
 ## stage is optional. reward: {"coins": n} or {"car": id}.
-const CHALLENGES := {
+const BASE_CHALLENGES := {
 	"first_km": {"name": "First kilometer", "text": "Drive 1000 meters in one run.", "metric": "distance", "target": 1000, "reward": {"coins": 500}},
 	"trickster": {"name": "Trickster", "text": "Land 5 tricks in one run.", "metric": "tricks", "target": 5, "reward": {"coins": 800}},
 	"bonus_hunter": {"name": "Bonus hunter", "text": "Collect 5 super bonuses in one run.", "metric": "bonuses", "target": 5, "reward": {"car": "hauler"}},
@@ -312,4 +312,56 @@ const CHALLENGES := {
 	"millionaire_run": {"name": "Big money", "text": "Earn 3000 coins in one run.", "metric": "coins", "target": 3000, "reward": {"coins": 5000}},
 	"long_haul": {"name": "Long haul", "text": "Drive 10000 meters in one run.", "metric": "distance", "target": 10000, "reward": {"coins": 20000}},
 }
-const CHALLENGE_ORDER: Array[String] = ["first_km", "trickster", "close_call", "bonus_hunter", "rich_run", "mixed_run", "desert_run", "arctic_run", "moon_master", "acrobat", "giant_run", "road_warrior", "marathon", "glacier_run", "super_hunter", "storm_survivor", "crater_run", "millionaire_run", "inferno_run", "nightmare_run", "long_haul"]
+const BASE_CHALLENGE_ORDER: Array[String] = ["first_km", "trickster", "close_call", "bonus_hunter", "rich_run", "mixed_run", "desert_run", "arctic_run", "moon_master", "acrobat", "giant_run", "road_warrior", "marathon", "glacier_run", "super_hunter", "storm_survivor", "crater_run", "millionaire_run", "inferno_run", "nightmare_run", "long_haul"]
+
+
+## The hand-made content above plus the generated bulk (see CatalogGen).
+static var VEHICLES: Dictionary = _all_vehicles()
+static var ENGINE_PITCH: Dictionary = _merge(BASE_ENGINE_PITCH, CatalogGen.cars()["pitch"])
+static var ENGINE_SET: Dictionary = _merge(BASE_ENGINE_SET, CatalogGen.cars()["set"])
+static var VEHICLE_ORDER: Array[String] = _all_vehicle_order()
+static var STAGES: Dictionary = _merge(BASE_STAGES, CatalogGen.stages()["stages"])
+static var STAGE_ORDER: Array[String] = _stage_order()
+static var CHALLENGES: Dictionary = _merge(BASE_CHALLENGES, CatalogGen.challenges(CatalogGen.stages()["stages"])["challenges"])
+static var CHALLENGE_ORDER: Array[String] = _concat(BASE_CHALLENGE_ORDER, CatalogGen.challenges(CatalogGen.stages()["stages"])["order"])
+
+
+static func _merge(a: Dictionary, b: Dictionary) -> Dictionary:
+	var out := a.duplicate(true)
+	out.merge(b, true)
+	return out
+
+
+static func _concat(a: Array, b: Array) -> Array[String]:
+	var out: Array[String] = []
+	for item in a:
+		out.append(str(item))
+	for item in b:
+		out.append(str(item))
+	return out
+
+
+static func _all_vehicles() -> Dictionary:
+	return _merge(BASE_VEHICLES, CatalogGen.cars()["vehicles"])
+
+
+## Generated cars are slotted in by price so the shop reads cheap to expensive.
+static func _all_vehicle_order() -> Array[String]:
+	var ids := _concat(BASE_VEHICLE_ORDER, CatalogGen.cars()["order"])
+	var all := _all_vehicles()
+	var free: Array[String] = []
+	var paid: Array[String] = []
+	for id in ids:
+		if int(all[id]["price"]) == 0 and id != "hatchback":
+			free.append(id)
+		else:
+			paid.append(id)
+	paid.sort_custom(func(x: String, y: String) -> bool: return int(all[x]["price"]) < int(all[y]["price"]) or (int(all[x]["price"]) == int(all[y]["price"]) and x < y))
+	return paid + free
+
+
+static func _stage_order() -> Array[String]:
+	var ids := _concat(BASE_STAGE_ORDER, CatalogGen.stages()["order"])
+	var all := _merge(BASE_STAGES, CatalogGen.stages()["stages"])
+	ids.sort_custom(func(x: String, y: String) -> bool: return int(all[x]["price"]) < int(all[y]["price"]) or (int(all[x]["price"]) == int(all[y]["price"]) and x < y))
+	return ids
