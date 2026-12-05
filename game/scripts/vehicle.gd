@@ -149,6 +149,7 @@ func _physics_process(delta: float) -> void:
 		spin += absf(wheel.angular_velocity)
 		_update_wheel_visuals(i, wheel)
 	var spin_fraction := clampf(spin / (_rigs.size() * _max_spin), 0.0, 1.0)
+	gearbox.assist = gearbox.automatic or is_bot or autopilot
 	gearbox.update(delta, spin_fraction, gas)
 	_spin_ratio = gearbox.rpm_ratio(spin_fraction)
 	chassis.apply_torque(-applied * _spec.reaction)
@@ -287,6 +288,7 @@ func _make_chassis() -> RigidBody2D:
 	body.add_child(hull)
 	body.add_child(_make_head_sensor())
 	_draw_chassis(body)
+	VehicleArt.apply_hue(body, _spec.hue)
 	return body
 
 

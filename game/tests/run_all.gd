@@ -12,6 +12,7 @@ func _initialize() -> void:
 	_test_terrain_is_deterministic()
 	_test_stunt_flip_count()
 	_test_gearbox()
+	_test_content()
 	print("TESTS %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -59,6 +60,7 @@ func _test_stunt_flip_count() -> void:
 
 func _test_gearbox() -> void:
 	var manual := Gearbox.new(false)
+	manual.assist = true
 	var auto := Gearbox.new(true)
 	_check(manual.count == 5 and auto.count == 7, "gear counts")
 	_check(is_equal_approx(manual.cap_of(5), 1.0) and is_equal_approx(auto.cap_of(7), 1.0), "top gear is full speed")
@@ -69,8 +71,36 @@ func _test_gearbox() -> void:
 	manual.update(0.05, 0.0, false)
 	_check(manual.gear == 4, "downshift when slow")
 	var m2 := Gearbox.new(false)
+	m2.assist = true
 	m2.update(0.01, 1.0, true)
 	_check(m2.shifting() and m2.torque_mult() == 0.0, "manual cuts power while shifting")
 	_check(Gearbox.new(true).torque_mult() > Gearbox.new(false).torque_mult(), "automatic pulls harder")
 	_check(Gearbox.gearbox_cost("pickup") > Gearbox.gearbox_cost("hatchback"), "gearbox cost scales with the car")
 	_check(Vehicle.top_speed_kmh("supercar", 0) > Vehicle.top_speed_kmh("hatchback", 0), "supercar is faster")
+	var hand := Gearbox.new(false)
+	hand.update(0.05, 1.0, true)
+	_check(hand.gear == 1, "a manual box held by a person does not shift itself")
+	_check(hand.shift_up() and hand.gear == 2 and hand.shifting(), "shift up works and costs power")
+	_check(hand.shift_down() and hand.gear == 1 and not hand.shift_down(), "shift down stops at first")
+
+
+func _test_content() -> void:
+	_check(Catalog.VEHICLE_ORDER.size() == Catalog.VEHICLES.size(), "every car is in the order list")
+	for id: String in Catalog.VEHICLE_ORDER:
+		var spec := VehicleSpecs.make(id)
+		_check(spec.wheel_xs.size() >= 2 and spec.max_spin > 0.0, "%s has a valid spec" % id)
+		_check(Catalog.ENGINE_SET.has(id) and EngineBank.SETS.has(Catalog.ENGINE_SET[id]), "%s has an engine set" % id)
+		_check(Catalog.VEHICLES[id].has("blurb") and Catalog.VEHICLES[id].has("stats"), "%s has a blurb and stats" % id)
+	_check(Catalog.STAGE_ORDER.size() == Catalog.STAGES.size(), "every stage is in the order list")
+	for id: String in Catalog.STAGE_ORDER:
+		var spec := StageLibrary.get_spec(id)
+		var shape := TerrainShape.new(spec)
+		_check(absf(shape.height_at(8000.0)) < 3000.0, "%s terrain is sane" % id)
+		_check(spec.sky_colors.size() > 0, "%s has a sky" % id)
+	_check(Catalog.level_for_distance(0.0) == 1 and Catalog.level_for_distance(250.0) == 2 and Catalog.level_for_distance(25000.0) == 11, "level curve")
+	for id: String in Catalog.CHALLENGE_ORDER:
+		var reward: Dictionary = Catalog.CHALLENGES[id]["reward"]
+		_check(reward.has("coins") or Catalog.VEHICLES.has(reward["car"]), "%s reward exists" % id)
+	for id: String in Catalog.VEHICLE_ORDER:
+		if Catalog.VEHICLES[id].has("reward"):
+			_check(Catalog.CHALLENGES.has(Catalog.VEHICLES[id]["reward"]), "%s reward car has its challenge" % id)

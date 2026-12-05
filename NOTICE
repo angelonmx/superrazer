@@ -47,3 +47,14 @@ Music (game/audio/music):
 Engine loops (game/audio/engine/loop_*.wav):
   "racing car engine sound loops" by domasx2 (posted by qubodup), made from a public domain
   recording                                        https://opengameart.org/content/racing-car-engine-sound-loops
+
+
+Additional recorded engine sounds (v0.8), all CC0 1.0 (public domain), used for passing traffic in game/audio/hum/:
+- hum_0.wav: "car_engine_loop_1.ogg" from "Car Sound Effects Pack (Low Quality)", https://opengameart.org/content/car-sound-effects-pack-low-quality (CC0)
+- hum_1.wav: "car_engine_loop_2_0.ogg" from the same pack (CC0). Also pitched down for trucks.
+- hum_2.wav: "motor_looping.mp3" from "Motor Sound Effect", https://opengameart.org/content/motor-sound-effect (CC0)
+- hum_3.wav and hum_4.wav: copies of engine loops 2 and 4 from "racing car engine sound loops" by domasx2 (posted by qubodup), https://opengameart.org/content/racing-car-engine-sound-loops (CC0)
+The files were converted to mono 44.1 kHz WAV and, where needed, given a short crossfade so they loop.
+Each car's own engine uses a different set of the six domasx2 loops (see EngineBank.SETS) at its own pitch.
+
+Screen reader earcons (flip, explore, activate, screen, slider) are generated in code by game/scripts/audio/sfx_bank.gd. They use no third-party audio.

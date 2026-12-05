@@ -309,3 +309,34 @@ static func _draw_bolts(wheel: Node, rim_radius: float, count: int, at: float) -
 		var angle := TAU * i / count + PI / count
 		shapes.append(Shapes.circle(maxf(rim_radius * 0.07, 1.4), Vector2.from_angle(angle) * rim_radius * at, 8))
 	merged(wheel, shapes, Color("2a2638"))
+
+
+static var _hue_shader: Shader
+
+
+## Turns the hue of everything drawn under `root` (nodes with their own material are left alone,
+## so lights keep glowing). A no-op for 0 degrees.
+static func apply_hue(root: CanvasItem, degrees: float) -> void:
+	if is_zero_approx(degrees):
+		return
+	if _hue_shader == null:
+		_hue_shader = Shader.new()
+		_hue_shader.code = """shader_type canvas_item;
+uniform float shift = 0.0;
+vec3 rgb2hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);float e=1.0e-10;return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}
+vec3 hsv2rgb(vec3 c){vec4 K=vec4(1.,2./3.,1./3.,3.);vec3 p=abs(fract(c.xxx+K.xyz)*6.-K.www);return c.z*mix(K.xxx,clamp(p-K.xxx,0.,1.),c.y);}
+void fragment(){vec4 t=texture(TEXTURE,UV)*COLOR;vec3 h=rgb2hsv(t.rgb);h.x=fract(h.x+shift);COLOR=vec4(hsv2rgb(h),t.a);}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = _hue_shader
+	mat.set_shader_parameter("shift", fposmod(degrees, 360.0) / 360.0)
+	root.material = mat
+	_share_material(root)
+
+
+static func _share_material(node: Node) -> void:
+	for child in node.get_children():
+		var item := child as CanvasItem
+		if item != null and item.material == null:
+			item.use_parent_material = true
+		_share_material(child)

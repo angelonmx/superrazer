@@ -59,11 +59,13 @@ func _spawn_traffic(delta: float, px: float) -> void:
 	var car := TrafficCar.new()
 	var roll := randf()
 	car.kind = TrafficCar.Kind.NORMAL if roll < 0.5 else (TrafficCar.Kind.FAST if roll < 0.8 else TrafficCar.Kind.WOBBLY)
+	if (px - 500.0) / PX_PER_M > 800.0 and randf() < 0.22:
+		car.kind = TrafficCar.Kind.TRUCK
 	car.terrain = _terrain
 	car.lane = [-1, -1, 0, 1, 1][randi() % 5]
 	var oncoming := randf() < 0.65
 	if oncoming:
-		car.speed = -620.0 if car.kind == TrafficCar.Kind.FAST else -260.0
+		car.speed = -620.0 if car.kind == TrafficCar.Kind.FAST else (-180.0 if car.kind == TrafficCar.Kind.TRUCK else -260.0)
 		car.position.x = px + 4200.0
 	else:
 		car.speed = maxf(_car.chassis.linear_velocity.x + 250.0, 600.0)
@@ -120,6 +122,8 @@ func _car_phrase(car: TrafficCar, _dx: float) -> String:
 	match car.kind:
 		TrafficCar.Kind.FAST:
 			return Loc.t("car approaching at high speed, %s") % where
+		TrafficCar.Kind.TRUCK:
+			return Loc.t("truck approaching, %s") % where
 		TrafficCar.Kind.WOBBLY:
 			return Loc.t("car with a wobbly driver, %s") % where
 	return Loc.t("car approaching, %s") % where

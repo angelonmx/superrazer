@@ -48,6 +48,25 @@ static func chime() -> AudioStreamWAV:
 	return _stream(data, samples)
 
 
+static var _recorded_hums: Array[AudioStreamWAV] = []
+
+
+## Looping recordings of real engines (CC0, see NOTICE) for passing traffic. Empty if missing.
+static func recorded_hums() -> Array[AudioStreamWAV]:
+	if _recorded_hums.is_empty():
+		for i in 5:
+			var path := "res://audio/hum/hum_%d.wav" % i
+			if not ResourceLoader.exists(path):
+				_recorded_hums.clear()
+				break
+			var stream := (load(path) as AudioStreamWAV).duplicate() as AudioStreamWAV
+			stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			stream.loop_begin = 0
+			stream.loop_end = stream.data.size() / 2
+			_recorded_hums.append(stream)
+	return _recorded_hums
+
+
 ## A buzzy engine hum at about 110 Hz (whole cycles, so it loops cleanly).
 static func car_hum(base_hz: float = 110.0, shape: int = 0) -> AudioStreamWAV:
 	var samples := RATE

@@ -74,7 +74,7 @@ func _init() -> void:
 func _draw() -> void:
 	if size.x < 4.0 or size.y < 4.0:
 		return
-	var look: Dictionary = LOOKS.get(stage_id, LOOKS["meadow"])
+	var look: Dictionary = LOOKS.get(str(Catalog.STAGES.get(stage_id, {}).get("base", stage_id)), LOOKS["meadow"])
 	var frame := _rounded_rect(Rect2(Vector2.ZERO, size), RADIUS)
 	_draw_sky(frame, look["sky"])
 	_draw_stars(look["stars"])

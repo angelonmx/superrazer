@@ -76,6 +76,7 @@ func _select(id: String) -> void:
 func _play_preview(id: String) -> void:
 	if _preview != null:
 		_preview.queue_free()
+	EngineBank.current_set = Catalog.ENGINE_SET.get(id, "a")
 	_preview = EngineSound.new()
 	_preview.pitch_bias = float(Catalog.ENGINE_PITCH.get(id, 1.0))
 	add_child(_preview)

@@ -87,24 +87,26 @@ func _ready() -> void:
 	_check(saw_car, "traffic appears on the road")
 	# Lanes and controls
 	game._autopilot = false
-	_swipe(game, Vector2(300, 0))
-	_check(game._lane == 1 and Lane.current == 1, "swipe right moves to the right lane")
-	_swipe(game, Vector2(300, 0))
+	_swipe(game, Vector2(100, 0), 1)
+	_check(game._lane == 1 and Lane.current == 1, "moving the finger right moves to the right lane")
+	_swipe(game, Vector2(100, 0), 2)
 	_check(game._lane == 1, "lane is clamped at the right")
-	_swipe(game, Vector2(-300, 0))
-	_check(game._lane == 0, "swipe left returns to the centre")
-	_swipe(game, Vector2(-300, 0))
-	_check(game._lane == -1, "swipe left again goes to the left lane")
+	_swipe(game, Vector2(-100, 0), 1)
+	_check(game._lane == 0, "moving the finger left returns to the centre")
+	_swipe(game, Vector2(-100, 0), 2)
+	_check(game._lane == -1, "holding the finger left keeps changing lanes")
+	_swipe(game, Vector2(0, 0), 3)
+	_check(game._lane == -1, "a still finger stays in its lane")
 	for i in 120:
 		await get_tree().physics_frame
 	_check(game._pan < -0.5, "engine pans left in the left lane: %f" % game._pan)
-	_swipe(game, Vector2(0, -300))
-	_check(game._accel, "swipe up accelerates")
-	_swipe(game, Vector2(0, 300))
-	_check(not game._accel and game._brake_time > 0.0, "swipe down brakes")
-	var before_tap: bool = game._accel
-	_tap(game)
-	_check(game._accel == before_tap and game._lane == -1, "a plain tap does nothing")
+	_swipe(game, Vector2(0, 0), 1, true)
+	_check(game._accel and not game._brake_hold, "a finger on the screen accelerates")
+	_swipe(game, Vector2(0, 150), 1, true)
+	_check(not game._accel and game._brake_hold, "moving the finger down brakes")
+	_swipe(game, Vector2(0, 0), 1, false)
+	_check(not game._accel, "lifting the finger stops accelerating")
+	_check(game._lane == -1, "lane unchanged by gas and brake")
 	var rock := Obstacle.new()
 	rock.lane = 1
 	game.add_child(rock)
@@ -129,7 +131,9 @@ func _ready() -> void:
 	get_tree().quit(1 if _failures > 0 else 0)
 
 
-func _swipe(game: Node, delta: Vector2) -> void:
+## Puts one finger down, moves it by `delta`, lets `ticks` lane steps pass and lifts it
+## (unless `keep` is true, which leaves it down so the held state can be read).
+func _swipe(game: Node, delta: Vector2, ticks: int, keep: bool = false) -> void:
 	var down := InputEventScreenTouch.new()
 	down.index = 0
 	down.pressed = true
@@ -139,11 +143,16 @@ func _swipe(game: Node, delta: Vector2) -> void:
 	drag.index = 0
 	drag.position = Vector2(600, 400) + delta
 	game._input(drag)
+	for i in ticks:
+		game._tick_finger(0.7)
+	if keep:
+		return
 	var up := InputEventScreenTouch.new()
 	up.index = 0
 	up.pressed = false
 	up.position = Vector2(600, 400) + delta
 	game._input(up)
+	game._tick_finger(0.0)
 
 
 func _tap(game: Node) -> void:

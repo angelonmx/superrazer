@@ -51,6 +51,7 @@ func height_at(x: float) -> float:
 			up = _craters(x)
 		_:
 			up = _hills_up(x)
+	up *= _param("amp", 1.0)
 	return -(up * ramp * flat + _bumps.get_noise_1d(x) * bump_scale)
 
 

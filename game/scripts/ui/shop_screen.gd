@@ -30,7 +30,10 @@ func _info(key: String) -> Dictionary:
 	var parts := key.split(":")
 	var data: Dictionary = Catalog.PERKS[parts[1]] if parts[0] == "perk" else Catalog.VEHICLES[parts[1]]
 	var owned := GameState.owns_perk(parts[1]) if parts[0] == "perk" else GameState.owns_vehicle(parts[1])
-	return {"name": Loc.t(data["name"]), "price": int(data["price"]), "owned": owned, "perk": parts[0] == "perk"}
+	var is_perk: bool = parts[0] == "perk"
+	return {"name": Loc.t(data["name"]), "price": int(data["price"]), "owned": owned, "perk": is_perk,
+		"reward": not is_perk and GameState.is_reward_car(parts[1]),
+		"level": 1 if is_perk else GameState.required_level(parts[1])}
 
 
 func _refresh() -> void:
@@ -40,6 +43,10 @@ func _refresh() -> void:
 		var button := _items[key] as UiButton
 		if info["owned"]:
 			button.text = Loc.t("%s, owned") % info["name"]
+		elif info.get("reward", false):
+			button.text = Loc.t("%s, win it in the challenges") % info["name"]
+		elif int(info.get("level", 1)) > GameState.level():
+			button.text = Loc.t("%s, needs level %d, you are level %d") % [info["name"], info["level"], GameState.level()]
 		else:
 			button.text = Loc.t("%s, buy, costs %d coins") % [info["name"], info["price"]]
 
@@ -48,6 +55,12 @@ func _buy(key: String) -> void:
 	var info := _info(key)
 	if info["owned"]:
 		ScreenReader.speak(Loc.t("You already own %s") % info["name"])
+		return
+	if info["reward"]:
+		ScreenReader.speak(Loc.t("%s, win it in the challenges") % info["name"])
+		return
+	if int(info["level"]) > GameState.level():
+		ScreenReader.speak(Loc.t("%s, needs level %d, you are level %d") % [info["name"], info["level"], GameState.level()])
 		return
 	var parts := key.split(":")
 	var ok := GameState.buy_perk(parts[1]) if info["perk"] else GameState.buy_vehicle(parts[1])

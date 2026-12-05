@@ -13,7 +13,8 @@ static func get_spec(stage_id: String) -> StageSpec:
 		stage_id = "meadow"
 	if not _cache.has(stage_id):
 		var spec: StageSpec
-		match stage_id:
+		var data: Dictionary = Catalog.STAGES[stage_id]
+		match str(data.get("base", stage_id)):
 			"desert":
 				spec = _desert()
 			"arctic":
@@ -23,6 +24,7 @@ static func get_spec(stage_id: String) -> StageSpec:
 			_:
 				spec = _meadow()
 		spec.id = stage_id
+		_vary(spec, data)
 		spec.friction = float(Catalog.STAGES[stage_id]["friction"])
 		spec.gravity = float(Catalog.STAGES[stage_id]["gravity"])
 		_cache[stage_id] = spec
@@ -220,3 +222,42 @@ static func _moon() -> StageSpec:
 		_ridge(0.3, 0.77, 50.0, 0.0038, "crag", "", Color("1c1d2e"), Color("2a2c40"), Color("6a6d90")),
 	]
 	return s
+
+
+## Turns a base stage into a variant: new seed and numbers from "over", colours turned by "hue".
+static func _vary(spec: StageSpec, data: Dictionary) -> void:
+	var over: Dictionary = data.get("over", {})
+	for key: String in over:
+		if key == "shape_params":
+			var merged: Dictionary = spec.shape_params.duplicate()
+			merged.merge(over[key] as Dictionary, true)
+			spec.shape_params = merged
+		else:
+			spec.set(key, over[key])
+	var hue := float(data.get("hue", 0.0))
+	if hue == 0.0:
+		return
+	for prop: Dictionary in spec.get_property_list():
+		if int(prop["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			var name := str(prop["name"])
+			var value: Variant = spec.get(name)
+			if value is Color:
+				spec.set(name, _turn(value, hue))
+			elif value is Array:
+				_turn_array(value as Array, hue)
+
+
+static func _turn(color: Color, degrees: float) -> Color:
+	return Color.from_hsv(fposmod(color.h + degrees / 360.0, 1.0), color.s, color.v, color.a)
+
+
+static func _turn_array(items: Array, degrees: float) -> void:
+	for i in items.size():
+		var item: Variant = items[i]
+		if item is Color:
+			items[i] = _turn(item, degrees)
+		elif item is Dictionary:
+			var dict: Dictionary = item
+			for key: Variant in dict:
+				if dict[key] is Color:
+					dict[key] = _turn(dict[key], degrees)

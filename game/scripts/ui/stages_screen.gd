@@ -14,9 +14,13 @@ var _cards := {}
 func _ready() -> void:
 	var vehicle_name: String = Loc.t(Catalog.VEHICLES[GameState.selected_vehicle]["name"])
 	var page := build_page("STAGES", Loc.t("Best distances shown for your %s") % vehicle_name)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.add_child(scroll)
 	var row := UiKit.hbox(CARD_GAP)
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_child(row)
+	scroll.add_child(row)
 	for stage_id: String in Catalog.STAGE_ORDER:
 		row.add_child(_build_card(stage_id))
 	GameState.progress_changed.connect(_refresh)
@@ -28,6 +32,7 @@ func _build_card(stage_id: String) -> PanelContainer:
 	var data: Dictionary = Catalog.STAGES[stage_id]
 	var card := UiKit.panel(UiKit.PANEL_FILL, UiKit.PANEL_RADIUS, 14)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.custom_minimum_size = Vector2(420.0, 0.0)
 	var column := UiKit.vbox(8)
 	card.add_child(column)
 	var thumb := StageThumb.new()

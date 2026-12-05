@@ -57,6 +57,7 @@ var _owned_stages := {}
 var _perks := {"autopilot": true}
 var _upgrades := {}
 var _autos := {}
+var _challenges := {}
 var _best := {}
 var _runs := 0
 var _total_distance := 0.0
@@ -96,8 +97,52 @@ func owns_stage(stage_id: String) -> bool:
 
 
 ## Returns true if the vehicle was bought. False if unknown, already owned or too expensive.
+func level() -> int:
+	return Catalog.level_for_distance(_total_distance)
+
+
+func is_reward_car(vehicle_id: String) -> bool:
+	return Catalog.VEHICLES.get(vehicle_id, {}).has("reward")
+
+
+func required_level(vehicle_id: String) -> int:
+	return int(Catalog.VEHICLES.get(vehicle_id, {}).get("min_level", 1))
+
+
+func challenge_done(challenge_id: String) -> bool:
+	return _challenges.has(challenge_id)
+
+
+## Checks a finished run against every open challenge and pays the rewards. `stats` has
+## stage, distance, coins, bonuses and tricks. Returns one sentence per completed challenge.
+func complete_challenges(stats: Dictionary) -> Array[String]:
+	var notes: Array[String] = []
+	for id: String in Catalog.CHALLENGE_ORDER:
+		if challenge_done(id):
+			continue
+		var data: Dictionary = Catalog.CHALLENGES[id]
+		if data.has("stage") and data["stage"] != stats.get("stage", ""):
+			continue
+		if float(stats.get(data["metric"], 0)) < float(data["target"]):
+			continue
+		_challenges[id] = true
+		var reward: Dictionary = data["reward"]
+		if reward.has("coins"):
+			_coins += int(reward["coins"])
+			notes.append(Loc.t("Challenge complete: %s. You win %d coins.") % [Loc.t(data["name"]), int(reward["coins"])])
+		else:
+			var car := str(reward["car"])
+			_owned_vehicles[car] = true
+			notes.append(Loc.t("Challenge complete: %s. You win the %s.") % [Loc.t(data["name"]), Loc.t(Catalog.VEHICLES[car]["name"])])
+	if not notes.is_empty():
+		_commit()
+	return notes
+
+
 func buy_vehicle(vehicle_id: String) -> bool:
 	if not Catalog.VEHICLES.has(vehicle_id) or owns_vehicle(vehicle_id):
+		return false
+	if is_reward_car(vehicle_id) or level() < required_level(vehicle_id):
 		return false
 	var price: int = Catalog.VEHICLES[vehicle_id]["price"]
 	if not can_afford(price):
@@ -337,6 +382,7 @@ func _reset_progress_state() -> void:
 	_perks = {"autopilot": true}
 	_upgrades = {}
 	_autos = {}
+	_challenges = {}
 	_best = {}
 	_runs = 0
 	_total_distance = 0.0
@@ -376,6 +422,8 @@ func _read_progress(file: ConfigFile) -> void:
 	_read_upgrades(file)
 	for id in _valid_ids(file.get_value("owned", "autos", []), Catalog.VEHICLES):
 		_autos[id] = true
+	for id in _valid_ids(file.get_value("owned", "challenges", []), Catalog.CHALLENGES):
+		_challenges[id] = true
 	_read_best(file)
 	_runs = maxi(_to_int(file.get_value("stats", "runs", 0)), 0)
 	_total_distance = maxf(_to_float(file.get_value("stats", "total_distance", 0.0)), 0.0)
@@ -444,6 +492,7 @@ func _write_owned(file: ConfigFile) -> void:
 	file.set_value("owned", "stages", _owned_stages.keys())
 	file.set_value("owned", "perks", _perks.keys())
 	file.set_value("owned", "autos", _autos.keys())
+	file.set_value("owned", "challenges", _challenges.keys())
 
 
 func _write_upgrades(file: ConfigFile) -> void:

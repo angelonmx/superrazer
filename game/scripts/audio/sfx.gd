@@ -21,6 +21,7 @@ const TRICK_LEVEL_MAX := 5
 const LEVEL_DB := {
 	&"coin": -5.0, &"fuel": -3.0, &"thud_soft": -2.0, &"thud_hard": 0.0, &"crash": 0.0,
 	&"trick": -4.0, &"ui_click": -8.0, &"ui_purchase": -3.0, &"out_of_fuel": -2.0,
+	&"earcon_flip": -6.0, &"earcon_explore": -12.0, &"earcon_activate": -5.0, &"earcon_screen": -6.0, &"earcon_slider": -6.0,
 }
 
 static var _pool: Pool

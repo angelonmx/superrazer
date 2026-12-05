@@ -45,8 +45,8 @@ func _build_drive_button() -> UiButton:
 
 func _build_nav_row() -> HBoxContainer:
 	var row := UiKit.hbox(14)
-	for entry: Array in [["GARAGE", "garage"], ["SHOP", "shop"], ["STAGES", "stages"], ["SETTINGS", "settings"]]:
-		var button := UiButton.create(entry[0], UiButton.Kind.SECONDARY, NAV_HEIGHT, 24)
+	for entry: Array in [["GARAGE", "garage"], ["SHOP", "shop"], ["STAGES", "stages"], ["CHALLENGES", "challenges"], ["SETTINGS", "settings"]]:
+		var button := UiButton.create(entry[0], UiButton.Kind.SECONDARY, NAV_HEIGHT, 20)
 		button.name = (entry[0] as String).capitalize()
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(go.bind(entry[1]))

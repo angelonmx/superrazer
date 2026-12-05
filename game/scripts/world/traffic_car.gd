@@ -3,7 +3,7 @@ extends AnimatableBody2D
 ## A car sharing the road. Oncoming cars come from the right (ahead) and drive left. Overtaking cars
 ## come from the left (behind). Each has a positional engine hum that is higher when it is fast.
 
-enum Kind { NORMAL, FAST, WOBBLY }
+enum Kind { NORMAL, FAST, WOBBLY, TRUCK }
 
 static var _hums: Array[AudioStreamWAV] = []
 
@@ -24,15 +24,17 @@ func _ready() -> void:
 	collision_mask = 0
 	sync_to_physics = true
 	var box := RectangleShape2D.new()
-	box.size = Vector2(130.0, 44.0)
+	box.size = Vector2(130.0, 44.0) * (Vector2(1.7, 1.6) if kind == Kind.TRUCK else Vector2.ONE)
 	var collider := CollisionShape2D.new()
 	collider.shape = box
-	collider.position = Vector2(0.0, -22.0)
+	collider.position = Vector2(0.0, -22.0 * (1.6 if kind == Kind.TRUCK else 1.0))
 	add_child(collider)
 	var art := Node2D.new()
 	art.scale.x = -1.0 if speed < 0.0 else 1.0
+	if kind == Kind.TRUCK:
+		art.scale = Vector2(art.scale.x * 1.7, 1.6)
 	add_child(art)
-	var color: Color = [Color(0.25, 0.5, 0.85), Color(0.9, 0.25, 0.2), Color(0.5, 0.8, 0.3)][kind]
+	var color: Color = [Color(0.25, 0.5, 0.85), Color(0.9, 0.25, 0.2), Color(0.5, 0.8, 0.3), Color(0.85, 0.6, 0.15)][kind]
 	var body := Polygon2D.new()
 	body.polygon = PackedVector2Array([Vector2(-65, 0), Vector2(65, 0), Vector2(65, -26), Vector2(30, -28), Vector2(14, -46), Vector2(-34, -46), Vector2(-50, -28), Vector2(-65, -26)])
 	body.color = color
@@ -47,12 +49,14 @@ func _ready() -> void:
 		wheel.color = Color(0.1, 0.1, 0.12)
 		art.add_child(wheel)
 	AudioBuses.ensure()
+	if _hums.is_empty() and not Tones.recorded_hums().is_empty():
+		_hums = Tones.recorded_hums()
 	if _hums.is_empty():
 		_hums = [Tones.car_hum(110.0, 0), Tones.car_hum(88.0, 1), Tones.car_hum(132.0, 2), Tones.car_hum(99.0, 1)]
 	_player = AudioStreamPlayer2D.new()
-	_player.stream = _hums[randi() % _hums.size()]
+	_player.stream = _hums[1 if kind == Kind.TRUCK else randi() % _hums.size()]
 	Lane.make_player(_player, -9.0)
-	_player.pitch_scale = (1.7 if kind == Kind.FAST else 1.0) * randf_range(0.9, 1.15)
+	_player.pitch_scale = (1.7 if kind == Kind.FAST else (0.7 if kind == Kind.TRUCK else 1.0)) * randf_range(0.9, 1.15)
 	_base_pitch = _player.pitch_scale
 	add_child(_player)
 	_player.play()

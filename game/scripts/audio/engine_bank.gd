@@ -29,33 +29,37 @@ const DC_BLOCK_HZ := 30.0
 const LOOP_PEAK := 0.8
 const SEED := 7919
 
-## Recorded loops (CC0, see NOTICE), picked from the six files by rising pitch. Their rpm stops are
-## their fundamentals scaled so the lowest is idle, and the redline is lower than the synthetic one
-## so a recording is never stretched into a squeak.
-const RECORDED_FILES: Array[int] = [0, 1, 3, 5]
-const RECORDED_FUNDAMENTALS: Array[float] = [42.8, 60.0, 69.8, 76.2]
+## Recorded loops (CC0, see NOTICE). The six files rise in pitch; each car uses four of them
+## (its engine set). Their rpm stops are their fundamentals scaled so the lowest is idle, and the
+## redline is lower than the synthetic one so a recording is never stretched into a squeak.
+const FUNDAMENTALS := {0: 42.8, 1: 60.0, 2: 64.46, 3: 69.8, 4: 72.92, 5: 76.24}
+const SETS := {
+	"a": [0, 1, 3, 5], "b": [0, 2, 4, 5], "c": [1, 2, 3, 4], "d": [0, 1, 2, 4], "e": [0, 3, 4, 5],
+}
 const RECORDED_REDLINE_RPM := 3300.0
 
 static var use_recorded := true
+## Which engine set the next EngineSound uses. Set it before creating the sound.
+static var current_set := "a"
 static var _loops: Array[AudioStreamWAV] = []
-static var _recorded: Array[AudioStreamWAV] = []
-static var _recorded_tried := false
+static var _recorded := {}
 
 
 static func recorded_available() -> bool:
-	if not _recorded_tried:
-		_recorded_tried = true
-		for index in RECORDED_FILES:
+	if not _recorded.has(current_set):
+		var streams: Array[AudioStreamWAV] = []
+		for index: int in SETS[current_set]:
 			var path := "res://audio/engine/loop_%d.wav" % index
 			if not ResourceLoader.exists(path):
-				_recorded.clear()
+				streams.clear()
 				break
 			var stream := (load(path) as AudioStreamWAV).duplicate() as AudioStreamWAV
 			stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			stream.loop_begin = 0
 			stream.loop_end = stream.data.size() / 2
-			_recorded.append(stream)
-	return not _recorded.is_empty()
+			streams.append(stream)
+		_recorded[current_set] = streams
+	return not (_recorded[current_set] as Array).is_empty()
 
 
 static func _using_recorded() -> bool:
@@ -66,15 +70,16 @@ static func _stops() -> Array[float]:
 	if not _using_recorded():
 		return STOPS_RPM
 	var out: Array[float] = []
-	for f in RECORDED_FUNDAMENTALS:
-		out.append(f / RECORDED_FUNDAMENTALS[0] * IDLE_RPM)
+	var first: float = FUNDAMENTALS[SETS[current_set][0]]
+	for index: int in SETS[current_set]:
+		out.append(float(FUNDAMENTALS[index]) / first * IDLE_RPM)
 	return out
 
 
 ## The four loops, built once on first use.
 static func loops() -> Array[AudioStreamWAV]:
 	if _using_recorded():
-		return _recorded
+		return _recorded[current_set]
 	if _loops.is_empty():
 		for index in STOPS_RPM.size():
 			_loops.append(AudioSynth.to_stream(build_layer(index), true))

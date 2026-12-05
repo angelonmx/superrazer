@@ -15,3 +15,6 @@ if "TTS_SERVICE" not in s:
     s = s.replace("    <uses-feature", "    <queries>\n        <intent>\n            <action android:name=\"android.intent.action.TTS_SERVICE\" />\n        </intent>\n    </queries>\n\n    <uses-feature", 1)
     open(p, "w").write(s)
 PY
+# Text-to-speech engine picker (called from GDScript through JavaClassWrapper).
+mkdir -p android/build/src/main/java/com/angelonmx/superrazer
+cp ../tools/android/TtsBridge.java android/build/src/main/java/com/angelonmx/superrazer/TtsBridge.java

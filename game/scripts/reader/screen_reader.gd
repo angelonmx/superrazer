@@ -40,13 +40,20 @@ var announce_screens := true
 var spatial_audio := true
 var callouts := true
 var voice_ids := {}
+## Package of the chosen text-to-speech engine. Empty means the system default, spoken through Godot.
+var engine_id := ""
+var _bridge: Object
 var rate := 1.0
 var pitch := 1.0
 var volume := 100
 var music_volume := 1.0
 var sfx_volume := 1.0
 
+const EXPLORE_HOLD := 0.22
+var earcons := true
 var _focus: Node
+var _explored: Node
+var _exploring := false
 var _touches := {}
 var _gesture_max := 0
 var _gesture_moved := false
@@ -63,6 +70,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	load_settings()
 	apply_audio()
+	_start_engine()
 
 
 func _process(_delta: float) -> void:
@@ -71,6 +79,7 @@ func _process(_delta: float) -> void:
 		return
 	_screen_sig = sig
 	_focus = null
+	earcon(&"earcon_screen")
 	if enabled and not in_gameplay():
 		_announce_screen()
 	elif in_gameplay():
@@ -87,8 +96,10 @@ func load_settings() -> void:
 	speak_roles = bool(cfg.get_value("reader", "speak_roles", true))
 	speak_hints = bool(cfg.get_value("reader", "speak_hints", true))
 	announce_screens = bool(cfg.get_value("reader", "announce_screens", true))
+	earcons = bool(cfg.get_value("reader", "earcons", true))
 	spatial_audio = bool(cfg.get_value("audio", "spatial", true))
 	callouts = bool(cfg.get_value("audio", "callouts", true))
+	engine_id = str(cfg.get_value("voice", "engine", ""))
 	var saved: Variant = cfg.get_value("voice", "ids", {})
 	voice_ids = saved if saved is Dictionary else {}
 	rate = clampf(float(cfg.get_value("voice", "rate", 1.0)), 0.5, 3.0)
@@ -104,8 +115,10 @@ func save_settings() -> void:
 	cfg.set_value("reader", "speak_roles", speak_roles)
 	cfg.set_value("reader", "speak_hints", speak_hints)
 	cfg.set_value("reader", "announce_screens", announce_screens)
+	cfg.set_value("reader", "earcons", earcons)
 	cfg.set_value("audio", "spatial", spatial_audio)
 	cfg.set_value("audio", "callouts", callouts)
+	cfg.set_value("voice", "engine", engine_id)
 	cfg.set_value("voice", "ids", voice_ids)
 	cfg.set_value("voice", "rate", rate)
 	cfg.set_value("voice", "pitch", pitch)
@@ -138,16 +151,83 @@ func set_enabled(value: bool, say := true) -> void:
 func speak(text: String, interrupt := true) -> void:
 	if text.strip_edges().is_empty():
 		return
-	DisplayServer.tts_speak(_speakable(Loc.t(text)), _pick_voice(), volume, pitch, rate, 0, interrupt)
+	if _bridge_active():
+		_bridge.speak(_speakable(Loc.t(text)), _pick_voice(), rate, pitch, volume, interrupt)
+		return
+	DisplayServer.tts_speak(_speakable(Loc.t(text)), "" if engine_id != "" else _pick_voice(), volume, pitch, rate, 0, interrupt)
 
 
 func stop() -> void:
+	if _bridge_active():
+		_bridge.stop()
 	DisplayServer.tts_stop()
+
+
+# Engines (Android only: the game talks to the chosen engine itself)
+
+func _start_engine() -> void:
+	if OS.get_name() != "Android":
+		return
+	_bridge = JavaClassWrapper.wrap("com.angelonmx.superrazer.TtsBridge")
+	if _bridge != null and engine_id != "":
+		_bridge.start(engine_id)
+
+
+func _bridge_active() -> bool:
+	return engine_id != "" and _bridge != null and _bridge.isReady()
+
+
+## Installed engines as [{id, name}]. Empty where the system cannot list them.
+func engines() -> Array:
+	var list: Array = []
+	if _bridge == null:
+		return list
+	for line in str(_bridge.engines()).split("\n", false):
+		var parts := line.split("|")
+		if parts.size() >= 2:
+			list.append({"id": parts[0], "name": parts[1]})
+	return list
+
+
+func engine_name() -> String:
+	if engine_id == "":
+		return Loc.t("System default")
+	for entry: Dictionary in engines():
+		if entry["id"] == engine_id:
+			return str(entry["name"])
+	return engine_id
+
+
+## Moves to the next engine (system default first). The voice list is ready a moment later.
+func cycle_engine() -> void:
+	var list := engines()
+	if list.is_empty():
+		return
+	var index := -1
+	for i in list.size():
+		if (list[i] as Dictionary)["id"] == engine_id:
+			index = i
+	if index + 1 >= list.size():
+		engine_id = ""
+	else:
+		engine_id = str((list[index + 1] as Dictionary)["id"])
+	if _bridge != null:
+		_bridge.start(engine_id)
+	save_settings()
+
+
+func _bridge_voices() -> Array:
+	var out: Array = []
+	for line in str(_bridge.voices()).split("\n", false):
+		var parts := line.split("|")
+		if parts.size() >= 2:
+			out.append({"id": parts[0], "name": parts[0], "language": parts[1]})
+	return out
 
 
 ## Voices of the current language (or every voice when none matches).
 func voices() -> Array:
-	var all: Array = DisplayServer.tts_get_voices()
+	var all: Array = _bridge_voices() if _bridge_active() else DisplayServer.tts_get_voices()
 	var matching: Array = []
 	for voice: Dictionary in all:
 		if _voice_matches(voice):
@@ -355,6 +435,12 @@ func full_text(node: Node) -> String:
 	return ". ".join(parts)
 
 
+## Plays a reader earcon (when the reader is on and earcons are enabled).
+func earcon(id: StringName, pitch: float = 1.0) -> void:
+	if enabled and earcons:
+		Sfx.play(id, 0.0, pitch)
+
+
 func focus_item(node: Node) -> void:
 	_focus = node
 	speak(full_text(node), true)
@@ -372,6 +458,7 @@ func move(step: int) -> void:
 	if next < 0 or next >= items.size():
 		speak("End of screen." if step > 0 else "Start of screen.", true)
 		return
+	earcon(&"earcon_flip")
 	focus_item(items[next])
 
 
@@ -387,6 +474,8 @@ func adjust(direction: int) -> void:
 	if _focus is UiSlider and is_instance_valid(_focus):
 		var slider := _focus as UiSlider
 		slider.nudge(direction)
+		var span := maxf(slider.max_value - slider.min_value, 0.001)
+		earcon(&"earcon_slider", 0.55 + 1.6 * (slider.value - slider.min_value) / span)
 		speak(slider.display(), true)
 	else:
 		speak("Not adjustable.", true)
@@ -404,6 +493,7 @@ func activate() -> void:
 			speak("Unavailable.")
 			return
 		_busy = true
+		earcon(&"earcon_activate")
 		var before := _snapshot()
 		var sig := _screen_sig
 		if button.toggle_mode:
@@ -483,6 +573,8 @@ func _on_touch(event: InputEventScreenTouch) -> void:
 		if _touches.is_empty():
 			_gesture_max = 0
 			_gesture_moved = false
+			_exploring = false
+			_explored = null
 			_gesture_start = _now()
 		_touches[event.index] = event.position
 		_gesture_max = maxi(_gesture_max, _touches.size())
@@ -499,11 +591,23 @@ func _on_drag(event: InputEventScreenDrag) -> void:
 	if _touches.has(event.index):
 		var start: Vector2 = _touches[event.index]
 		if start.distance_to(event.position) > TAP_MAX_MOVE:
+			if not _gesture_moved and enabled and _touches.size() == 1 and _gesture_max == 1:
+				# A finger that rests before it moves explores; a quick flick is a swipe.
+				_exploring = _now() - _gesture_start >= EXPLORE_HOLD
 			_gesture_moved = true
+		if _exploring and enabled and _touches.size() == 1:
+			var item := item_at(event.position)
+			if item != null and item != _explored:
+				_explored = item
+				earcon(&"earcon_explore")
+				focus_item(item)
 
 
 func _finish_gesture(start: Vector2, end: Vector2) -> void:
 	var elapsed := _now() - _gesture_start
+	if _exploring and _gesture_max == 1:
+		_exploring = false
+		return
 	if _gesture_max >= 3:
 		if not _gesture_moved and elapsed < MULTI_TAP_TIME:
 			_on_three_finger_tap()

@@ -7,6 +7,7 @@ const PEAK := 0.9
 const IDS: Array[StringName] = [
 	&"coin", &"fuel", &"thud_soft", &"thud_hard", &"crash",
 	&"trick", &"ui_click", &"ui_purchase", &"out_of_fuel",
+	&"earcon_flip", &"earcon_explore", &"earcon_activate", &"earcon_screen", &"earcon_slider",
 ]
 
 static var _streams: Dictionary = {}
@@ -49,6 +50,16 @@ static func build_samples(id: StringName) -> PackedFloat32Array:
 			return _ui_purchase()
 		&"out_of_fuel":
 			return _out_of_fuel()
+		&"earcon_flip":
+			return _earcon_flip()
+		&"earcon_explore":
+			return _earcon_explore()
+		&"earcon_activate":
+			return _earcon_activate()
+		&"earcon_screen":
+			return _earcon_screen()
+		&"earcon_slider":
+			return _earcon_slider()
 	push_error("SfxBank: unknown sound '%s'" % id)
 	return AudioSynth.blank(0.05)
 
@@ -144,4 +155,48 @@ static func _out_of_fuel() -> PackedFloat32Array:
 		AudioSynth.add_band_noise(buf, pops[i], 0.08, 320.0, 0.8, strength * 0.7, 0.02, 120 + i)
 	AudioSynth.add_tone(buf, 0.0, 1.1, 165.0, 48.0, 0.22, 0.5, 0.5)
 	AudioSynth.soft_clip(buf, 1.7)
+	return AudioSynth.finish(buf, SfxBank.PEAK)
+
+
+# Screen reader earcons. All generated here, so no third-party audio.
+
+## Moving focus with a flick: a short soft two-note tick.
+static func _earcon_flip() -> PackedFloat32Array:
+	var buf := AudioSynth.blank(0.12)
+	AudioSynth.add_tone(buf, 0.0, 0.05, 880.0, 820.0, 0.6, 0.02, 0.005)
+	AudioSynth.add_tone(buf, 0.035, 0.07, 1320.0, 1240.0, 0.45, 0.03, 0.005)
+	return AudioSynth.finish(buf, SfxBank.PEAK)
+
+
+## Touch exploration: a very light high tick, so a sliding finger sounds like a soft patter.
+static func _earcon_explore() -> PackedFloat32Array:
+	var buf := AudioSynth.blank(0.05)
+	AudioSynth.add_tone(buf, 0.0, 0.03, 2200.0, 2000.0, 0.5, 0.012, 0.004)
+	return AudioSynth.finish(buf, SfxBank.PEAK)
+
+
+## Activating an item: a low click followed by a bright confirming note.
+static func _earcon_activate() -> PackedFloat32Array:
+	var buf := AudioSynth.blank(0.2)
+	AudioSynth.add_tone(buf, 0.0, 0.05, 300.0, 200.0, 0.7, 0.025, 0.01)
+	AudioSynth.add_tone(buf, 0.04, 0.15, 1046.0, 1046.0, 0.55, 0.06, 0.005)
+	AudioSynth.add_tone(buf, 0.04, 0.1, 2092.0, 2092.0, 0.15, 0.04, 0.005)
+	return AudioSynth.finish(buf, SfxBank.PEAK)
+
+
+## A new screen or window: three rising notes with a soft whoosh under them.
+static func _earcon_screen() -> PackedFloat32Array:
+	var buf := AudioSynth.blank(0.45)
+	AudioSynth.add_hiss(buf, 0.0, 0.3, 1800.0, 0.12, 0.15, 211, 0.05)
+	AudioSynth.add_tone(buf, 0.0, 0.14, 523.0, 523.0, 0.5, 0.07, 0.005)
+	AudioSynth.add_tone(buf, 0.08, 0.14, 659.0, 659.0, 0.5, 0.07, 0.005)
+	AudioSynth.add_tone(buf, 0.16, 0.25, 784.0, 784.0, 0.55, 0.12, 0.005)
+	return AudioSynth.finish(buf, SfxBank.PEAK)
+
+
+## One steady tone; the reader plays it at a pitch that follows the slider's value.
+static func _earcon_slider() -> PackedFloat32Array:
+	var buf := AudioSynth.blank(0.14)
+	AudioSynth.add_tone(buf, 0.0, 0.12, 440.0, 440.0, 0.7, 0.07, 0.003)
+	AudioSynth.add_tone(buf, 0.0, 0.1, 880.0, 880.0, 0.12, 0.05, 0.003)
 	return AudioSynth.finish(buf, SfxBank.PEAK)

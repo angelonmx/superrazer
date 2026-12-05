@@ -19,10 +19,14 @@ var automatic := false
 var gear := 1
 var count := MANUAL_GEARS
 var _cut := 0.0
+## True when the box shifts itself: automatic cars, bots and the autopilot. A manual car driven by
+## a person waits for shift_up and shift_down.
+var assist := false
 
 
 func _init(is_automatic: bool = false) -> void:
 	automatic = is_automatic
+	assist = is_automatic
 	count = AUTO_GEARS if automatic else MANUAL_GEARS
 
 
@@ -53,7 +57,7 @@ func rpm_ratio(spin_fraction: float) -> float:
 
 func update(delta: float, spin_fraction: float, gas: bool) -> void:
 	_cut = maxf(_cut - delta, 0.0)
-	if _cut > 0.0:
+	if _cut > 0.0 or not assist:
 		return
 	if gas and gear < count and spin_fraction >= cap_fraction() * UPSHIFT_AT:
 		gear += 1
@@ -62,6 +66,23 @@ func update(delta: float, spin_fraction: float, gas: bool) -> void:
 	elif gear > 1 and spin_fraction < cap_of(gear - 1) * DOWNSHIFT_AT:
 		gear -= 1
 		shifted.emit(gear)
+
+
+func shift_up() -> bool:
+	if gear >= count:
+		return false
+	gear += 1
+	_cut = AUTO_CUT if automatic else MANUAL_CUT
+	shifted.emit(gear)
+	return true
+
+
+func shift_down() -> bool:
+	if gear <= 1:
+		return false
+	gear -= 1
+	shifted.emit(gear)
+	return true
 
 
 static func gearbox_cost(vehicle_id: String) -> int:

@@ -14,7 +14,9 @@ const TURBO_COOLDOWN := 7.0
 const TURBO_ACCEL := 1100.0
 const SUPER_BONUS_COINS := 100
 const SWIPE_PIXELS := 150.0
-const LANE_SWIPE_PIXELS := 90.0
+const LANE_SWIPE_PIXELS := 50.0
+const BRAKE_DRAG_PIXELS := 60.0
+const LANE_REPEAT_SECONDS := 0.6
 const BRAKE_TAP_SECONDS := 0.7
 const LANE_PAN := 0.85
 const BENCH_BOTS := 3
@@ -35,6 +37,8 @@ var _stunts: Stunts
 var _shake := 0.0
 var _fuel := 1.0
 var _coins := 0
+var _bonuses := 0
+var _tricks := 0
 var _best := 0.0
 var _running := true
 var _stopped_for := 0.0
@@ -47,6 +51,8 @@ var _start_pos := {}
 var _cur_pos := {}
 var _gesture_done := false
 var _accel := false
+var _brake_hold := false
+var _lane_timer := 0.0
 var _brake_time := 0.0
 var _lane := 0
 var _autopilot := false
@@ -89,6 +95,7 @@ func _ready() -> void:
 		for i in BENCH_BOTS:
 			_bots.append(_spawn_vehicle(START_X - 230.0 * (i + 1), true))
 	if not _bench:
+		EngineBank.current_set = Catalog.ENGINE_SET.get(GameState.selected_vehicle, "a")
 		var engine := EngineSound.new()
 		engine.pitch_bias = float(Catalog.ENGINE_PITCH.get(GameState.selected_vehicle, 1.0))
 		add_child(engine)
@@ -122,13 +129,14 @@ func _apply_stage_gravity(stage_id: String) -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			_start_pos[event.index] = event.position
 			_cur_pos[event.index] = event.position
 		else:
-			_start_pos.erase(event.index)
 			_cur_pos.erase(event.index)
-			if _start_pos.is_empty():
-				_gesture_done = false
+		# Every finger change restarts the gesture from where the fingers are now.
+		_start_pos = _cur_pos.duplicate()
+		_lane_timer = 0.0
+		if _start_pos.is_empty():
+			_gesture_done = false
 	elif event is InputEventScreenDrag:
 		_cur_pos[event.index] = event.position
 		_check_swipes()
@@ -137,8 +145,9 @@ func _input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	var body := _car.chassis
 	_brake_time = maxf(_brake_time - delta, 0.0)
+	_tick_finger(delta)
 	var gas := _accel or Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_UP)
-	var brake := _brake_time > 0.0 or Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_DOWN)
+	var brake := _brake_hold or _brake_time > 0.0 or Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_DOWN)
 	if not _autodrive:
 		_car.gas = gas and _running and _fuel > 0.0
 		_car.brake = brake and _running
@@ -162,37 +171,62 @@ func _physics_process(delta: float) -> void:
 		print("t=%ds x=%.0f y=%.0f v=%.0f rot=%.2f grounded=%d" % [_ticks / 120, body.global_position.x, body.global_position.y, body.linear_velocity.length(), body.rotation, _car.grounded])
 
 
-## One finger: swipe up accelerates, swipe down brakes (and stops accelerating), swipe left or right
-## changes lane. Two fingers moving up toggle the autopilot, down fire the turbo. A plain tap does nothing.
+## Hold-and-drag steering. One finger on the screen means go. Keep it still and the car stays in
+## its lane. Move it left or right from where it landed and the lane changes, again and again while
+## it stays moved; move it back and the lane changes back. Move it down to brake, back up to go.
+## Two fingers moving up toggle the autopilot, down fire the turbo. Three fingers moving up shift up,
+## down shift down (manual cars).
 func _check_swipes() -> void:
-	if _gesture_done or not _running or _start_pos.is_empty():
+	if _gesture_done or not _running or _start_pos.size() < 2:
 		return
 	var ids: Array = _start_pos.keys()
+	var used := mini(ids.size(), 3)
 	var total := Vector2.ZERO
-	var used := mini(ids.size(), 2)
 	for id: Variant in ids.slice(0, used):
 		total += (_cur_pos[id] as Vector2) - (_start_pos[id] as Vector2)
 	total /= float(used)
-	if used == 1:
-		if total.length() < LANE_SWIPE_PIXELS:
-			return
-		_gesture_done = true
-		if absf(total.y) > absf(total.x):
-			if total.y < 0.0:
-				_set_accelerating(true)
-			else:
-				_set_accelerating(false)
-				_brake_time = BRAKE_TAP_SECONDS
-		else:
-			_change_lane(1 if total.x > 0.0 else -1)
-		return
 	if absf(total.y) < SWIPE_PIXELS or absf(total.y) < absf(total.x):
 		return
 	_gesture_done = true
-	if total.y < 0.0:
+	if used >= 3:
+		_shift(total.y < 0.0)
+	elif total.y < 0.0:
 		_toggle_autopilot()
 	else:
 		_fire_turbo()
+
+
+func _tick_finger(delta: float) -> void:
+	_accel = not _start_pos.is_empty()
+	_brake_hold = false
+	if _start_pos.size() != 1:
+		return
+	var id: Variant = _start_pos.keys()[0]
+	var offset: Vector2 = (_cur_pos[id] as Vector2) - (_start_pos[id] as Vector2)
+	if offset.y > BRAKE_DRAG_PIXELS and offset.y > absf(offset.x) * 0.6:
+		_brake_hold = true
+		_accel = false
+	_lane_timer = maxf(_lane_timer - delta, 0.0)
+	if absf(offset.x) > LANE_SWIPE_PIXELS:
+		if _lane_timer <= 0.0:
+			_change_lane(1 if offset.x > 0.0 else -1)
+			_lane_timer = LANE_REPEAT_SECONDS
+	else:
+		_lane_timer = 0.0
+
+
+func _shift(up: bool) -> void:
+	var box := _car.gearbox
+	if box.automatic or _car.autopilot:
+		_say("Automatic gearbox")
+		return
+	var ok := box.shift_up() if up else box.shift_down()
+	if ok:
+		Sfx.play_trick(0)
+		_say("Gear %d" % box.gear)
+	else:
+		Sfx.play_out_of_fuel()
+		_say("Top gear" if up else "First gear")
 
 
 func _set_accelerating(on: bool) -> void:
@@ -325,7 +359,7 @@ func _spawn_vehicle(x: float, bot: bool) -> Vehicle:
 
 func _tick_run(delta: float, body: RigidBody2D) -> void:
 	_announce_progress()
-	_fuel = maxf(_fuel - delta / _car.fuel_seconds(), 0.0)
+	_fuel = maxf(_fuel - delta / (_car.fuel_seconds() * (1.3 if GameState.owns_perk("fuel_saver") else 1.0)), 0.0)
 	if _fuel <= 0.0:
 		_stopped_for = _stopped_for + delta if body.linear_velocity.length() < 30.0 else 0.0
 		if _stopped_for > 1.2:
@@ -401,9 +435,12 @@ func _on_chunk_created(chunk: Node2D, index: int) -> void:
 	if index > 0 and index % 6 == 4:
 		var fuel_x := x0 + 1500.0
 		_spawn_pickup(chunk, Pickup.FUEL, Vector2(fuel_x, _terrain.height_at(fuel_x) - 66.0), _lane_of(index, 23))
-	if index >= 1 and absi(hash(Vector2i(index, 77))) % 2 == 0:
+	if index >= 1 and absi(hash(Vector2i(index, 77))) % 4 != 0:
 		var bonus_x := x0 + 700.0
 		_spawn_pickup(chunk, Pickup.BONUS, Vector2(bonus_x, _terrain.height_at(bonus_x) - 90.0), _lane_of(index, 41))
+	if index >= 1 and absi(hash(Vector2i(index, 78))) % 3 == 0:
+		var bonus_x2 := x0 + 1900.0
+		_spawn_pickup(chunk, Pickup.BONUS, Vector2(bonus_x2, _terrain.height_at(bonus_x2) - 110.0), _lane_of(index, 43))
 
 
 ## A stable lane (-1, 0 or 1) for things placed in a chunk.
@@ -420,15 +457,20 @@ func _spawn_pickup(chunk: Node2D, kind: int, at: Vector2, lane: int = 0) -> void
 	chunk.add_child(pickup)
 
 
+func _boosted(amount: int) -> int:
+	return int(round(amount * 1.5)) if GameState.owns_perk("coin_boost") else amount
+
+
 func _on_collected(kind: int) -> void:
 	if kind == Pickup.COIN:
-		_coins += Catalog.COIN_VALUE
+		_coins += _boosted(Catalog.COIN_VALUE)
 		var now := Time.get_ticks_msec() / 1000.0
 		_coin_chain = _coin_chain + 1 if now - _last_coin_time < 0.8 else 0
 		_last_coin_time = now
 		Sfx.play_coin(_coin_chain)
 	elif kind == Pickup.BONUS:
-		_coins += SUPER_BONUS_COINS
+		_bonuses += 1
+		_coins += _boosted(SUPER_BONUS_COINS * (2 if GameState.owns_perk("bonus_boost") else 1))
 		Sfx.play_trick(3)
 		_say("Super bonus!")
 	else:
@@ -440,7 +482,8 @@ func _on_collected(kind: int) -> void:
 func _on_trick_landed(label: String, coins: int, combo: int) -> void:
 	if not _running:
 		return
-	_coins += coins
+	_tricks += 1
+	_coins += _boosted(coins)
 	Sfx.play_trick(combo)
 	_hud.show_trick(label, coins, combo)
 	_shake = maxf(_shake, 3.0 + combo)
@@ -471,8 +514,11 @@ func _end_run(title: String) -> void:
 	var distance := _distance()
 	var is_best := GameState.record_run(GameState.selected_stage, GameState.selected_vehicle, distance, _coins)
 	GameState.add_coins(_coins)
+	var notes := GameState.complete_challenges({"stage": GameState.selected_stage, "distance": distance, "coins": _coins, "bonuses": _bonuses, "tricks": _tricks})
 	await get_tree().create_timer(RESULTS_DELAY, true, false, true).timeout
 	Engine.time_scale = 1.0
 	var panel := ResultsPanel.new()
 	add_child(panel)
 	panel.show_results(title, distance, _coins, is_best)
+	if not notes.is_empty():
+		panel.add_notes(notes)

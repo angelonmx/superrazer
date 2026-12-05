@@ -8,6 +8,7 @@ const TITLES := {"root": "SCREEN READER", "general": "GENERAL", "voice": "VOICE"
 
 var category := "root"
 var _voice_button: UiButton
+var _engine_button: UiButton
 var _reader_toggle: UiToggle
 
 
@@ -53,10 +54,15 @@ func _build_general(column: VBoxContainer) -> void:
 	column.add_child(_reader_toggle)
 	column.add_child(_toggle("Say control types", ScreenReader.speak_roles, func(on: bool) -> void: _set_flag("speak_roles", on)))
 	column.add_child(_toggle("Say hints", ScreenReader.speak_hints, func(on: bool) -> void: _set_flag("speak_hints", on)))
+	column.add_child(_toggle("Earcon sounds", ScreenReader.earcons, func(on: bool) -> void: _set_flag("earcons", on)))
 	column.add_child(_toggle("Announce screens", ScreenReader.announce_screens, func(on: bool) -> void: _set_flag("announce_screens", on)))
 
 
 func _build_voice(column: VBoxContainer) -> void:
+	_engine_button = UiButton.create(Loc.t("Speech engine: %s") % ScreenReader.engine_name(), UiButton.Kind.SECONDARY, UiKit.BUTTON_HEIGHT, 30)
+	_engine_button.name = "Engine"
+	_engine_button.pressed.connect(_on_engine_pressed)
+	column.add_child(_engine_button)
 	_voice_button = UiButton.create(Loc.t("Voice: %s") % ScreenReader.voice_name(), UiButton.Kind.SECONDARY, UiKit.BUTTON_HEIGHT, 30)
 	_voice_button.name = "Voice"
 	_voice_button.pressed.connect(_on_voice_pressed)
@@ -92,6 +98,16 @@ func _set_flag(property: String, on: bool) -> void:
 func _set_number(property: String, value: Variant) -> void:
 	ScreenReader.set(property, value)
 	ScreenReader.save_settings()
+
+
+func _on_engine_pressed() -> void:
+	ScreenReader.cycle_engine()
+	_engine_button.text = Loc.t("Speech engine: %s") % ScreenReader.engine_name()
+	ScreenReader.speak(_engine_button.text)
+	await get_tree().create_timer(1.2).timeout
+	if is_instance_valid(_voice_button):
+		_voice_button.text = Loc.t("Voice: %s") % ScreenReader.voice_name()
+		ScreenReader.speak(ScreenReader.SAMPLE_TEXT)
 
 
 func _on_voice_pressed() -> void:

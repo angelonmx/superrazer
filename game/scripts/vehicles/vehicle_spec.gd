@@ -12,6 +12,9 @@ class Strut:
 	var width := 8.0
 	var color := Color("1c2230")
 
+## Hue turn in degrees applied to the painted body, so one design can be several colours.
+var hue := 0.0
+
 # Body
 var mass := 10.0
 ## Radius of gyration in px: the chassis inertia is mass * gyration^2.

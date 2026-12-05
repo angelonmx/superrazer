@@ -23,6 +23,7 @@ static func build(vehicle_id: String) -> Node2D:
 	overlay.z_index = 1
 	body.add_child(overlay)
 	spec.draw_body(body, overlay)
+	VehicleArt.apply_hue(body, spec.hue)
 	for i in spec.wheel_xs.size():
 		var wheel := Node2D.new()
 		wheel.position = _hub(spec, i)

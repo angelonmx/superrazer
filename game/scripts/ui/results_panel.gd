@@ -36,6 +36,7 @@ var _distance: Label
 var _coins: Label
 var _balance: Label
 var _leaving := false
+var _column: VBoxContainer
 
 
 func _ready() -> void:
@@ -71,8 +72,20 @@ func show_results(title: String, distance_m: float, coins_earned: int, is_new_be
 	_animate_in(distance_m, is_new_best)
 
 
+## Adds one line per completed challenge and says them aloud.
+func add_notes(notes: Array[String]) -> void:
+	for note in notes:
+		var line := UiKit.label(note, 26, UiKit.GOLD)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_column.add_child(line)
+		_column.move_child(line, _column.get_child_count() - 2)
+		ScreenReader.speak(note, false)
+
+
 func _build_content() -> VBoxContainer:
 	var column := UiKit.vbox(8)
+	_column = column
 	_title = UiKit.label("", 80, CRASH_COLOR, true)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_title)
