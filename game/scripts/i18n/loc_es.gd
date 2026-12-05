@@ -88,6 +88,11 @@ const STRINGS := {
 	"Autopilot": "Piloto automático", "Turbo": "Turbo",
 	"Drives for you. Two-finger swipe up toggles it.": "Conduce por ti. Desliza dos dedos hacia arriba para activarlo.",
 	"A burst of speed. Two-finger swipe down. Recharges after each use.": "Un impulso de velocidad. Desliza dos dedos hacia abajo. Se recarga tras cada uso.",
+	"Gearbox: automatic, %d gears, installed": "Caja: automática, %d velocidades, instalada",
+	"Gearbox: manual, %d gears. Buy the automatic with %d gears, costs %d coins": "Caja: manual, %d velocidades. Comprar la automática de %d velocidades, cuesta %d monedas",
+	"Already automatic": "Ya es automática",
+	"automatic": "automática", "manual": "manual",
+	"Top speed %d kilometers per hour. Gearbox %s, %d gears.": "Velocidad máxima %d kilómetros por hora. Caja %s, %d velocidades.",
 	# Gameplay callouts
 	"Autopilot on.": "Piloto automático activado.", "Autopilot off.": "Piloto automático desactivado.",
 	"You do not have the autopilot. Buy it in the shop.": "No tienes el piloto automático. Cómpralo en la tienda.",

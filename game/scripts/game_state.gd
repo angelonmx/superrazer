@@ -56,6 +56,7 @@ var _owned_vehicles := {}
 var _owned_stages := {}
 var _perks := {"autopilot": true}
 var _upgrades := {}
+var _autos := {}
 var _best := {}
 var _runs := 0
 var _total_distance := 0.0
@@ -119,6 +120,25 @@ func buy_perk(perk_id: String) -> bool:
 		return false
 	_coins -= price
 	_perks[perk_id] = true
+	_commit()
+	return true
+
+
+func has_automatic(vehicle_id: String) -> bool:
+	if not Catalog.VEHICLES.has(vehicle_id):
+		return false
+	return Catalog.VEHICLES[vehicle_id].get("gearbox", "manual") == "auto" or _autos.has(vehicle_id)
+
+
+## Buys the automatic gearbox for one owned manual car.
+func buy_automatic(vehicle_id: String) -> bool:
+	if not owns_vehicle(vehicle_id) or has_automatic(vehicle_id):
+		return false
+	var price := Gearbox.gearbox_cost(vehicle_id)
+	if not can_afford(price):
+		return false
+	_coins -= price
+	_autos[vehicle_id] = true
 	_commit()
 	return true
 
@@ -316,6 +336,7 @@ func _reset_progress_state() -> void:
 	_owned_stages = {START_STAGE: true}
 	_perks = {"autopilot": true}
 	_upgrades = {}
+	_autos = {}
 	_best = {}
 	_runs = 0
 	_total_distance = 0.0
@@ -353,6 +374,8 @@ func _read_progress(file: ConfigFile) -> void:
 	var stage := str(file.get_value("meta", "stage", START_STAGE))
 	_selected_stage = stage if owns_stage(stage) else START_STAGE
 	_read_upgrades(file)
+	for id in _valid_ids(file.get_value("owned", "autos", []), Catalog.VEHICLES):
+		_autos[id] = true
 	_read_best(file)
 	_runs = maxi(_to_int(file.get_value("stats", "runs", 0)), 0)
 	_total_distance = maxf(_to_float(file.get_value("stats", "total_distance", 0.0)), 0.0)
@@ -420,6 +443,7 @@ func _write_owned(file: ConfigFile) -> void:
 	file.set_value("owned", "vehicles", _owned_vehicles.keys())
 	file.set_value("owned", "stages", _owned_stages.keys())
 	file.set_value("owned", "perks", _perks.keys())
+	file.set_value("owned", "autos", _autos.keys())
 
 
 func _write_upgrades(file: ConfigFile) -> void:

@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_test_upgrade_effects()
 	_test_terrain_is_deterministic()
 	_test_stunt_flip_count()
+	_test_gearbox()
 	print("TESTS %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -54,3 +55,22 @@ func _test_stunt_flip_count() -> void:
 	_check(int((TAU - 0.4 + tolerance) / TAU) == 1, "a slightly short rotation still counts as a flip")
 	_check(int((PI + tolerance) / TAU) == 0, "half a rotation is not a flip")
 	_check(int((2.0 * TAU + tolerance) / TAU) == 2, "two rotations count as two flips")
+
+
+func _test_gearbox() -> void:
+	var manual := Gearbox.new(false)
+	var auto := Gearbox.new(true)
+	_check(manual.count == 5 and auto.count == 7, "gear counts")
+	_check(is_equal_approx(manual.cap_of(5), 1.0) and is_equal_approx(auto.cap_of(7), 1.0), "top gear is full speed")
+	for i in 100:
+		manual.update(0.05, 1.0, true)
+		auto.update(0.05, 1.0, true)
+	_check(manual.gear == 5 and auto.gear == 7, "gearboxes reach the top gear at full speed")
+	manual.update(0.05, 0.0, false)
+	_check(manual.gear == 4, "downshift when slow")
+	var m2 := Gearbox.new(false)
+	m2.update(0.01, 1.0, true)
+	_check(m2.shifting() and m2.torque_mult() == 0.0, "manual cuts power while shifting")
+	_check(Gearbox.new(true).torque_mult() > Gearbox.new(false).torque_mult(), "automatic pulls harder")
+	_check(Gearbox.gearbox_cost("pickup") > Gearbox.gearbox_cost("hatchback"), "gearbox cost scales with the car")
+	_check(Vehicle.top_speed_kmh("supercar", 0) > Vehicle.top_speed_kmh("hatchback", 0), "supercar is faster")

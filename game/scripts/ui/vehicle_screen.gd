@@ -29,6 +29,12 @@ func _ready() -> void:
 	var blurb := UiKit.label(Loc.t(Catalog.VEHICLES[id]["blurb"]), 24, UiKit.CREAM_DIM)
 	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(blurb)
+	var kind := Loc.t("automatic") if GameState.has_automatic(id) else Loc.t("manual")
+	var gears := Gearbox.AUTO_GEARS if GameState.has_automatic(id) else Gearbox.MANUAL_GEARS
+	var facts := UiKit.label(Loc.t("Top speed %d kilometers per hour. Gearbox %s, %d gears.") % [Vehicle.top_speed_kmh(id, GameState.upgrade_level(id, "engine")), kind, gears], 24, UiKit.CREAM_DIM)
+	facts.name = "Facts"
+	facts.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(facts)
 	if owned:
 		var select := _button("Select this car" if id != GameState.selected_vehicle else "Selected. This is your car", UiButton.Kind.PRIMARY)
 		select.name = "Select"

@@ -41,7 +41,7 @@ const VEHICLES := {
 	"supercar": {
 		"name": "Supercar", "price": 15000, "upgrade_base": 340,
 		"blurb": "Blistering on smooth ground. Terrible on bumps.",
-		"stats": {"speed": 5, "grip": 3, "stability": 2},
+		"stats": {"speed": 5, "grip": 3, "stability": 2}, "gearbox": "auto",
 	},
 }
 ## Engine voice per car: below 1.0 is deeper, above is higher.

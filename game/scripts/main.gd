@@ -314,6 +314,9 @@ func _log_perf(delta: float) -> void:
 func _spawn_vehicle(x: float, bot: bool) -> Vehicle:
 	var vehicle := Vehicle.new()
 	vehicle.is_bot = bot
+	if not bot or _autodrive:
+		var id: String = GameState.selected_vehicle
+		vehicle.setup(id, GameState.upgrades_for(id), GameState.has_automatic(id))
 	vehicle.position = Vector2(x, _terrain.height_at(x) - 80.0)
 	vehicle.crashed.connect(_on_crashed.bind(vehicle))
 	add_child(vehicle)
@@ -322,7 +325,7 @@ func _spawn_vehicle(x: float, bot: bool) -> Vehicle:
 
 func _tick_run(delta: float, body: RigidBody2D) -> void:
 	_announce_progress()
-	_fuel = maxf(_fuel - delta / FUEL_SECONDS, 0.0)
+	_fuel = maxf(_fuel - delta / _car.fuel_seconds(), 0.0)
 	if _fuel <= 0.0:
 		_stopped_for = _stopped_for + delta if body.linear_velocity.length() < 30.0 else 0.0
 		if _stopped_for > 1.2:

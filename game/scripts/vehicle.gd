@@ -65,6 +65,7 @@ var _dust: Array[CPUParticles2D] = []
 var _dummy: Node2D
 var _has_crashed := false
 var _spin_ratio := 0.0
+var gearbox := Gearbox.new()
 
 
 ## A non-physics visual copy of a vehicle for menus: origin at the chassis centre, +x forward,
@@ -75,8 +76,9 @@ static func build_art(vehicle_id: String) -> Node2D:
 
 ## Chooses the vehicle and applies upgrade levels (0-10 for engine, suspension, tyres, fuel).
 ## Call before add_child.
-func setup(vehicle_id: String, upgrades: Dictionary = {}) -> void:
+func setup(vehicle_id: String, upgrades: Dictionary = {}, automatic: bool = false) -> void:
 	_spec = VehicleSpecs.make(vehicle_id)
+	gearbox = Gearbox.new(automatic)
 	for key: String in Catalog.UPGRADE_KEYS:
 		_levels[key] = clampi(int(upgrades.get(key, 0)), 0, Catalog.MAX_UPGRADE_LEVEL)
 
@@ -129,7 +131,7 @@ func _ready() -> void:
 		_add_wheel(i)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if chassis.linear_velocity.length_squared() > RUNAWAY_SPEED * RUNAWAY_SPEED:
 		_calm_down()
 	if is_bot or autopilot:
@@ -146,7 +148,9 @@ func _physics_process(_delta: float) -> void:
 		applied += _apply_drive(i, wheel, contact_force)
 		spin += absf(wheel.angular_velocity)
 		_update_wheel_visuals(i, wheel)
-	_spin_ratio = clampf(spin / (_rigs.size() * _max_spin), 0.0, 1.0)
+	var spin_fraction := clampf(spin / (_rigs.size() * _max_spin), 0.0, 1.0)
+	gearbox.update(delta, spin_fraction, gas)
+	_spin_ratio = gearbox.rpm_ratio(spin_fraction)
 	chassis.apply_torque(-applied * _spec.reaction)
 	if grounded == 0:
 		chassis.apply_torque((float(brake) - float(gas)) * _spec.air_accel * chassis.inertia)
@@ -208,8 +212,8 @@ func _apply_drive(i: int, wheel: VehicleWheel, contact_force: float) -> float:
 	var torque := 0.0
 	var direction := 0.0
 	var share := _spec.drive_share[i]
-	if gas and share > 0.0 and wheel.angular_velocity < _max_spin:
-		torque = _spec.drive_torque * _engine * share
+	if gas and share > 0.0 and wheel.angular_velocity < _max_spin * gearbox.cap_fraction():
+		torque = _spec.drive_torque * _engine * share * gearbox.torque_mult()
 		direction = 1.0
 	elif brake and wheel.angular_velocity > -_max_spin * BRAKE_SPIN_LIMIT:
 		torque = -_spec.brake_torque
@@ -392,3 +396,10 @@ func _eject_dummy() -> void:
 	add_child(body)
 	body.reset_physics_interpolation()
 	get_tree().create_timer(EJECT_LIFETIME).timeout.connect(body.queue_free)
+
+
+## Top speed in km/h for the garage, from the spec and the engine level.
+static func top_speed_kmh(vehicle_id: String, engine_level: int) -> int:
+	var spec := VehicleSpecs.make(vehicle_id)
+	var spin := spec.max_spin * (1.0 + (Catalog.upgrade_effect("engine", engine_level) - 1.0) * SPIN_SHARE_OF_ENGINE)
+	return int(roundf(spin * spec.wheel_radius / 100.0 * 3.6 / 5.0)) * 5
