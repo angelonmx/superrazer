@@ -21,7 +21,6 @@ func _ready() -> void:
 	_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_holder)
 	Sfx.warm_up()
-	Music.shared().play(GameState.selected_stage)
 	show_screen(GameState.take_pending_screen())
 
 
@@ -50,6 +49,7 @@ func show_screen(screen_id: String) -> void:
 		_screen.queue_free()
 	_screen = screen
 	_screen_id = screen_id
+	ScreenMusic.play_for_screen(screen_id)
 	_screen.navigate.connect(_on_navigate)
 	_holder.add_child(_screen)
 	UiKit.fade_in(_screen, SCREEN_FADE)
@@ -76,6 +76,8 @@ func _make_screen(screen_id: String) -> MenuScreen:
 			return WorkshopScreen.new()
 		"shop":
 			return ShopScreen.new()
+		"music_volumes":
+			return MusicVolumesScreen.new()
 		"settings_general":
 			return GeneralSettingsScreen.new()
 		"settings_audio":

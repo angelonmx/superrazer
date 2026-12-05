@@ -22,6 +22,7 @@ var _generation_ms := 0.0
 
 
 func _initialize() -> void:
+	EngineBank.use_recorded = false
 	DirAccess.make_dir_recursive_absolute(OUT_DIR)
 	_check(MusicGrooves.validate().is_empty(), "groove tables valid: %s" % [MusicGrooves.validate()])
 	_test_engine_bank()

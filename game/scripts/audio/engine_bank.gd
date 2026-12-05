@@ -29,11 +29,52 @@ const DC_BLOCK_HZ := 30.0
 const LOOP_PEAK := 0.8
 const SEED := 7919
 
+## Recorded loops (CC0, see NOTICE), picked from the six files by rising pitch. Their rpm stops are
+## their fundamentals scaled so the lowest is idle, and the redline is lower than the synthetic one
+## so a recording is never stretched into a squeak.
+const RECORDED_FILES: Array[int] = [0, 1, 3, 5]
+const RECORDED_FUNDAMENTALS: Array[float] = [42.8, 60.0, 69.8, 76.2]
+const RECORDED_REDLINE_RPM := 3300.0
+
+static var use_recorded := true
 static var _loops: Array[AudioStreamWAV] = []
+static var _recorded: Array[AudioStreamWAV] = []
+static var _recorded_tried := false
+
+
+static func recorded_available() -> bool:
+	if not _recorded_tried:
+		_recorded_tried = true
+		for index in RECORDED_FILES:
+			var path := "res://audio/engine/loop_%d.wav" % index
+			if not ResourceLoader.exists(path):
+				_recorded.clear()
+				break
+			var stream := (load(path) as AudioStreamWAV).duplicate() as AudioStreamWAV
+			stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			stream.loop_begin = 0
+			stream.loop_end = stream.data.size() / 2
+			_recorded.append(stream)
+	return not _recorded.is_empty()
+
+
+static func _using_recorded() -> bool:
+	return use_recorded and recorded_available()
+
+
+static func _stops() -> Array[float]:
+	if not _using_recorded():
+		return STOPS_RPM
+	var out: Array[float] = []
+	for f in RECORDED_FUNDAMENTALS:
+		out.append(f / RECORDED_FUNDAMENTALS[0] * IDLE_RPM)
+	return out
 
 
 ## The four loops, built once on first use.
 static func loops() -> Array[AudioStreamWAV]:
+	if _using_recorded():
+		return _recorded
 	if _loops.is_empty():
 		for index in STOPS_RPM.size():
 			_loops.append(AudioSynth.to_stream(build_layer(index), true))
@@ -47,25 +88,27 @@ static func clear() -> void:
 
 ## Virtual engine rpm for a 0..1 engine speed.
 static func real_rpm(rpm01: float) -> float:
-	return lerpf(IDLE_RPM, REDLINE_RPM, clampf(rpm01, 0.0, 1.0))
+	var top := RECORDED_REDLINE_RPM if _using_recorded() else REDLINE_RPM
+	return lerpf(IDLE_RPM, top, clampf(rpm01, 0.0, 1.0))
 
 
 ## Equal-power crossfade weights over the loops for a 0..1 engine speed (squares sum to 1).
 static func layer_weights(rpm01: float) -> PackedFloat32Array:
 	var weights := PackedFloat32Array()
-	weights.resize(STOPS_RPM.size())
+	weights.resize(_stops().size())
 	var rpm := real_rpm(rpm01)
-	var last := STOPS_RPM.size() - 1
-	if rpm <= STOPS_RPM[0]:
+	var stops := _stops()
+	var last := stops.size() - 1
+	if rpm <= stops[0]:
 		weights[0] = 1.0
 		return weights
-	if rpm >= STOPS_RPM[last]:
+	if rpm >= stops[last]:
 		weights[last] = 1.0
 		return weights
 	var upper := 1
-	while rpm > STOPS_RPM[upper]:
+	while rpm > stops[upper]:
 		upper += 1
-	var gap := log(rpm / STOPS_RPM[upper - 1]) / log(STOPS_RPM[upper] / STOPS_RPM[upper - 1])
+	var gap := log(rpm / stops[upper - 1]) / log(stops[upper] / stops[upper - 1])
 	var blend := clampf((gap - CROSSFADE_START) / (1.0 - 2.0 * CROSSFADE_START), 0.0, 1.0)
 	weights[upper - 1] = cos(blend * PI * 0.5)
 	weights[upper] = sin(blend * PI * 0.5)
@@ -74,7 +117,7 @@ static func layer_weights(rpm01: float) -> PackedFloat32Array:
 
 ## Playback pitch that makes loop `index` fire at the rate of the wanted rpm.
 static func layer_pitch(index: int, rpm01: float) -> float:
-	return real_rpm(rpm01) / STOPS_RPM[index]
+	return real_rpm(rpm01) / _stops()[index]
 
 
 ## One loop as raw samples (peak LOOP_PEAK). Its length is a whole number of firing pulses.

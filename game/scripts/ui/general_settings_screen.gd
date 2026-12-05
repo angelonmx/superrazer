@@ -26,6 +26,9 @@ func _ready() -> void:
 	panel.add_child(column)
 	column.add_child(_build_language())
 	column.add_child(_build_divider())
+	column.add_child(_backup_button("Export backup (settings and progress)", _export_backup))
+	column.add_child(_backup_button("Import backup (restore from a file)", _import_backup))
+	column.add_child(_build_divider())
 	_reset_box = UiKit.vbox(10)
 	column.add_child(_reset_box)
 	_status = UiKit.label("", 22, UiKit.TEAL)
@@ -33,6 +36,65 @@ func _ready() -> void:
 	_status.visible = false
 	column.add_child(_status)
 	_show_reset(false)
+
+
+func _backup_button(caption: String, action: Callable) -> UiButton:
+	var button := UiButton.create("", UiButton.Kind.SECONDARY, UiKit.BUTTON_HEIGHT, 28)
+	button.text = Loc.t(caption)
+	button.name = "Backup_" + str(action.get_method())
+	button.pressed.connect(action)
+	return button
+
+
+func _tell(text: String) -> void:
+	_status.text = Loc.t(text)
+	_status.visible = true
+	ScreenReader.speak(text)
+
+
+func _dialogs_available() -> bool:
+	return DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE)
+
+
+func _export_backup() -> void:
+	if _dialogs_available():
+		DisplayServer.file_dialog_show(Loc.t("Save backup"), "", Backup.FILE_NAME, false, DisplayServer.FILE_DIALOG_MODE_SAVE_FILE, PackedStringArray(["*.json"]), _on_export_chosen)
+		return
+	# No system dialog: save into the Documents folder (and keep a private copy too).
+	var path := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join(Backup.FILE_NAME)
+	Backup.write_to("user://" + Backup.FILE_NAME)
+	_tell("Backup saved." if Backup.write_to(path) else "Could not save the backup.")
+
+
+func _on_export_chosen(status: bool, paths: PackedStringArray, _filter: int) -> void:
+	if not status or paths.is_empty():
+		_tell("Backup cancelled.")
+		return
+	_tell("Backup saved." if Backup.write_to(paths[0]) else "Could not save the backup.")
+
+
+func _import_backup() -> void:
+	if _dialogs_available():
+		DisplayServer.file_dialog_show(Loc.t("Choose a backup"), "", "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE, PackedStringArray(["*.json"]), _on_import_chosen)
+		return
+	var path := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join(Backup.FILE_NAME)
+	_finish_import(path)
+
+
+func _on_import_chosen(status: bool, paths: PackedStringArray, _filter: int) -> void:
+	if not status or paths.is_empty():
+		_tell("Restore cancelled.")
+		return
+	_finish_import(paths[0])
+
+
+func _finish_import(path: String) -> void:
+	var text := Backup.read_from(path)
+	if text.is_empty() or not Backup.restore(text):
+		_tell("That file is not a valid backup.")
+		return
+	ScreenReader.speak(Loc.t("Backup restored."))
+	go("settings_general")
 
 
 func _build_language() -> UiButton:

@@ -25,7 +25,7 @@ func _ready() -> void:
 	Loc.language = "en"
 	GameState.reset_progress()
 	GameState.add_coins(3000)
-	for id in ["main", "garage", "vehicle", "workshop", "shop", "stages", "settings", "settings_general", "settings_audio", "tips", "about", "reader"]:
+	for id in ["main", "garage", "vehicle", "workshop", "shop", "stages", "settings", "settings_general", "settings_audio", "music_volumes", "tips", "about", "reader"]:
 		var root := MenuRoot.new()
 		add_child(root)
 		await get_tree().process_frame
@@ -85,18 +85,78 @@ func _ready() -> void:
 	print("rocks=", saw_rock, " cars=", saw_car, " x=", game._car.chassis.global_position.x)
 	_check(saw_rock, "rocks appear on the road")
 	_check(saw_car, "traffic appears on the road")
-	game._car.gas = true
-	game._touches[7] = true
+	# Lanes and controls
+	game._autopilot = false
+	_swipe(game, Vector2(300, 0))
+	_check(game._lane == 1 and Lane.current == 1, "swipe right moves to the right lane")
+	_swipe(game, Vector2(300, 0))
+	_check(game._lane == 1, "lane is clamped at the right")
+	_swipe(game, Vector2(-300, 0))
+	_check(game._lane == 0, "swipe left returns to the centre")
+	_swipe(game, Vector2(-300, 0))
+	_check(game._lane == -1, "swipe left again goes to the left lane")
 	for i in 120:
 		await get_tree().physics_frame
-	_check(game._pan > 0.5, "engine pans right on gas: %f" % game._pan)
-	game._touches.erase(7)
-	game._touches[8] = false
-	for i in 120:
-		await get_tree().physics_frame
-	_check(game._pan < -0.5, "engine pans left on brake: %f" % game._pan)
+	_check(game._pan < -0.5, "engine pans left in the left lane: %f" % game._pan)
+	_swipe(game, Vector2(0, -300))
+	_check(game._accel, "swipe up accelerates")
+	_swipe(game, Vector2(0, 300))
+	_check(not game._accel and game._brake_time > 0.0, "swipe down brakes")
+	var before_tap: bool = game._accel
+	_tap(game)
+	_check(game._accel == before_tap and game._lane == -1, "a plain tap does nothing")
+	var rock := Obstacle.new()
+	rock.lane = 1
+	game.add_child(rock)
+	await get_tree().process_frame
+	_check(rock.collision_layer == 0, "rock in another lane is not solid")
+	game._change_lane(1)
+	game._change_lane(1)
+	await get_tree().physics_frame
+	_check(rock.collision_layer == 1, "rock is solid in its own lane")
+	# Backup round trip
+	GameState.add_coins(123)
+	var coins_now := GameState.coins
+	var text := Backup.build()
+	GameState.reset_progress()
+	_check(GameState.coins == 0, "reset cleared coins")
+	_check(Backup.restore(text) and GameState.coins == coins_now, "backup restores progress")
+	_check(Backup.parse("not json").is_empty(), "bad backup rejected")
+	ScreenMusic.set_volume("race", 0.4)
+	_check(absf(ScreenMusic.volume_of("race") - 0.4) < 0.001, "music volume saved")
+	ScreenMusic.set_volume("race", 1.0)
 	print("SCREEN TESTS %d checks, %d failed" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
+
+
+func _swipe(game: Node, delta: Vector2) -> void:
+	var down := InputEventScreenTouch.new()
+	down.index = 0
+	down.pressed = true
+	down.position = Vector2(600, 400)
+	game._input(down)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 0
+	drag.position = Vector2(600, 400) + delta
+	game._input(drag)
+	var up := InputEventScreenTouch.new()
+	up.index = 0
+	up.pressed = false
+	up.position = Vector2(600, 400) + delta
+	game._input(up)
+
+
+func _tap(game: Node) -> void:
+	var down := InputEventScreenTouch.new()
+	down.index = 0
+	down.pressed = true
+	down.position = Vector2(900, 400)
+	game._input(down)
+	var up := InputEventScreenTouch.new()
+	up.index = 0
+	up.pressed = false
+	up.position = Vector2(900, 400)
+	game._input(up)
 
 
 func _two_finger_swipe(game: Node, dy: float) -> void:

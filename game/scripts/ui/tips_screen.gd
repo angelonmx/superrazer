@@ -11,7 +11,10 @@ const TIPS: Array[String] = [
 	"Two fingers swipe up while driving to switch the autopilot on or off. Two fingers swipe down for the turbo, if you own it.",
 	"While driving, a tone follows the car's rotation: higher when the nose is up, lower when it is down, pulsing when it spins in the air.",
 	"Collect coins to buy and upgrade vehicles in the garage.",
-	"While driving, touch the right half of the screen for gas and the left half for brake.",
+	"While driving, swipe up with one finger to accelerate and swipe down to brake. A plain tap does nothing.",
+	"Swipe left or right to change lane. There are three lanes. Hazards and pickups only matter in their own lane, and the engine sound moves with your lane.",
+	"Rocks tick, cars hum, and bonuses chime. Each one is placed to the left, centre or right of you by its lane, and gets louder as it gets closer.",
+	"Super bonuses are worth 100 coins.",
 ]
 
 

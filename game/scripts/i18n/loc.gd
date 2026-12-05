@@ -25,6 +25,13 @@ static func ensure() -> void:
 			language = code
 
 
+## Re-reads the saved language (after a backup import).
+static func reread() -> void:
+	_loaded = false
+	language = DEFAULT
+	ensure()
+
+
 static func t(text: String) -> String:
 	ensure()
 	if language == "es":

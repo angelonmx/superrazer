@@ -6,11 +6,14 @@ extends StaticBody2D
 const RADIUS := 20.0
 static var _beacon_stream: AudioStreamWAV
 
+var lane := 0
 var _player: AudioStreamPlayer2D
 
 
 func _ready() -> void:
-	collision_layer = 1
+	add_to_group("lane_bodies")
+	collision_layer = 1 if lane == Lane.current else 0
+	modulate.a = 1.0 if lane == Lane.current else 0.5
 	collision_mask = 0
 	var circle := CircleShape2D.new()
 	circle.radius = RADIUS
@@ -36,11 +39,15 @@ func _ready() -> void:
 		_beacon_stream = Tones.beacon()
 	_player = AudioStreamPlayer2D.new()
 	_player.stream = _beacon_stream
-	_player.bus = AudioBuses.SFX
-	_player.max_distance = 3000.0
-	_player.attenuation = 1.2
-	_player.volume_db = -12.0
-	if not ScreenReader.spatial_audio:
-		_player.panning_strength = 0.0
+	Lane.make_player(_player, -12.0)
 	add_child(_player)
 	_player.play(randf() * 0.5)
+
+
+func apply_lane() -> void:
+	set_deferred("collision_layer", 1 if lane == Lane.current else 0)
+	modulate.a = 1.0 if lane == Lane.current else 0.5
+
+
+func _process(_delta: float) -> void:
+	Lane.place(_player, global_position.x, lane, -12.0)

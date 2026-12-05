@@ -30,3 +30,20 @@ SOFTWARE.
 ----------------------------------------------------------------------------------------
 Built with the Godot Engine (MIT License), https://godotengine.org
 Copyright (c) 2014-present Godot Engine contributors. Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+
+----------------------------------------------------------------------------------------
+Recorded audio. All files below are released by their authors under CC0 1.0 (public domain
+dedication), as listed on their OpenGameArt.org pages, and are used unchanged.
+
+Music (game/audio/music):
+  main.ogg      "Cool Highway" by MintoDog         https://opengameart.org/content/cool-highway
+  garage.ogg    "Hot Roadway" by MintoDog          https://opengameart.org/content/hot-roadway
+  race.ogg      "Pure Raceway" by MintoDog         https://opengameart.org/content/pure-raceway
+  workshop.ogg  "Shopping Time!" by SkyleTheFrench https://opengameart.org/content/shopping-time
+  settings.ogg  "Ambient Relaxing Loop" by isaiah658 (posted by Ian Peter)
+                                                   https://opengameart.org/content/ambient-relaxing-loop
+  about.ogg     "Calm Track" by memento_7          https://opengameart.org/content/calm-track
+
+Engine loops (game/audio/engine/loop_*.wav):
+  "racing car engine sound loops" by domasx2 (posted by qubodup), made from a public domain
+  recording                                        https://opengameart.org/content/racing-car-engine-sound-loops

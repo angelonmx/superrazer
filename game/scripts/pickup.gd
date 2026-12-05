@@ -4,9 +4,12 @@ extends Area2D
 
 signal collected(kind: int)
 
-enum { COIN, FUEL }
+enum { COIN, FUEL, BONUS }
 
 var kind := COIN
+var lane := 0
+static var _chime: AudioStreamWAV
+var _sound: AudioStreamPlayer2D
 
 var _art := Node2D.new()
 var _taken := false
@@ -14,24 +17,47 @@ var _phase := 0.0
 
 
 func _ready() -> void:
+	add_to_group("lane_bodies")
+	modulate.a = 1.0 if lane == Lane.current else 0.5
 	collision_layer = 0
 	collision_mask = 2
 	monitorable = false
+	monitoring = lane == Lane.current
 	var circle := CircleShape2D.new()
-	circle.radius = 24.0 if kind == COIN else 36.0
+	circle.radius = 24.0 if kind == COIN else 40.0
 	var collider := CollisionShape2D.new()
 	collider.shape = circle
 	add_child(collider)
 	add_child(_art)
 	if kind == COIN:
 		_draw_coin()
+	elif kind == BONUS:
+		_draw_bonus()
 	else:
 		_draw_fuel()
+	if kind != COIN:
+		if _chime == null:
+			_chime = Tones.chime()
+		_sound = AudioStreamPlayer2D.new()
+		_sound.stream = _chime if kind == BONUS else Tones.beacon()
+		Lane.make_player(_sound, -10.0)
+		_sound.pitch_scale = 1.0 if kind == BONUS else 0.6
+		add_child(_sound)
+		_sound.play(randf())
 	_phase = position.x * 0.01
 	body_entered.connect(_on_body_entered)
 
 
+func apply_lane() -> void:
+	set_deferred("monitoring", lane == Lane.current)
+	modulate.a = 1.0 if lane == Lane.current else 0.5
+
+
 func _process(delta: float) -> void:
+	if _sound != null and not _taken:
+		Lane.place(_sound, global_position.x, lane, -10.0)
+	elif _sound != null:
+		_sound.stop()
 	_phase += delta * 3.0
 	_art.position.y = sin(_phase) * 5.0
 
@@ -50,6 +76,20 @@ func _draw_coin() -> void:
 	Shapes.poly(_art, Shapes.circle(13.0), Color("ffd45c"))
 	Shapes.poly(_art, Shapes.circle(8.0), Color("ffbf3a"))
 	Shapes.line(_art, PackedVector2Array([Vector2(-9, -3), Vector2(-4, -9)]), Color(1, 1, 1, 0.85), 3.0)
+
+
+func _draw_bonus() -> void:
+	_glow(Color(0.4, 1.0, 0.9, 0.6), 200.0)
+	var star := PackedVector2Array()
+	for i in 10:
+		var radius := 34.0 if i % 2 == 0 else 15.0
+		var a := -PI / 2.0 + TAU * i / 10.0
+		star.append(Vector2(cos(a), sin(a)) * radius)
+	Shapes.poly(_art, star, Color("1fbfae"))
+	var inner := PackedVector2Array()
+	for p in star:
+		inner.append(p * 0.62)
+	Shapes.poly(_art, inner, Color("9ffff0"))
 
 
 func _draw_fuel() -> void:

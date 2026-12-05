@@ -12,7 +12,11 @@ const SLOW_MOTION := 0.35
 const TURBO_SECONDS := 3.0
 const TURBO_COOLDOWN := 7.0
 const TURBO_ACCEL := 1100.0
+const SUPER_BONUS_COINS := 100
 const SWIPE_PIXELS := 150.0
+const LANE_SWIPE_PIXELS := 90.0
+const BRAKE_TAP_SECONDS := 0.7
+const LANE_PAN := 0.85
 const BENCH_BOTS := 3
 const PERF_WINDOW := 5.0
 const STUCK_SPEED := 40.0
@@ -42,6 +46,9 @@ var _pan := 0.0
 var _start_pos := {}
 var _cur_pos := {}
 var _gesture_done := false
+var _accel := false
+var _brake_time := 0.0
+var _lane := 0
 var _autopilot := false
 var _turbo_left := 0.0
 var _turbo_cool := 0.0
@@ -60,13 +67,14 @@ var _perf_worst := 0.0
 
 
 func _ready() -> void:
+	Lane.current = 0
 	var args := OS.get_cmdline_user_args()
 	_bench = args.has("--bench") or FileAccess.file_exists("user://bench")
 	_autodrive = _bench or args.has("--autodrive") or FileAccess.file_exists("user://autodrive")
 	_best = GameState.best_for(GameState.selected_stage, GameState.selected_vehicle)
 	var stage_id: String = GameState.selected_stage
 	Sfx.warm_up()
-	Music.shared().play(stage_id)
+	ScreenMusic.shared().play_track("race")
 	_apply_stage_gravity(stage_id)
 	var backdrop := Backdrop.new()
 	backdrop.configure(stage_id)
@@ -114,25 +122,23 @@ func _apply_stage_gravity(stage_id: String) -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			_touches[event.index] = _is_gas_side(event.position)
 			_start_pos[event.index] = event.position
 			_cur_pos[event.index] = event.position
 		else:
-			_touches.erase(event.index)
 			_start_pos.erase(event.index)
 			_cur_pos.erase(event.index)
-			if _touches.is_empty():
+			if _start_pos.is_empty():
 				_gesture_done = false
 	elif event is InputEventScreenDrag:
-		_touches[event.index] = _is_gas_side(event.position)
 		_cur_pos[event.index] = event.position
-		_check_two_finger_swipe()
+		_check_swipes()
 
 
 func _physics_process(delta: float) -> void:
 	var body := _car.chassis
-	var gas := _touches.values().has(true) or Input.is_physical_key_pressed(KEY_RIGHT)
-	var brake := _touches.values().has(false) or Input.is_physical_key_pressed(KEY_LEFT)
+	_brake_time = maxf(_brake_time - delta, 0.0)
+	var gas := _accel or Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_UP)
+	var brake := _brake_time > 0.0 or Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_DOWN)
 	if not _autodrive:
 		_car.gas = gas and _running and _fuel > 0.0
 		_car.brake = brake and _running
@@ -156,15 +162,30 @@ func _physics_process(delta: float) -> void:
 		print("t=%ds x=%.0f y=%.0f v=%.0f rot=%.2f grounded=%d" % [_ticks / 120, body.global_position.x, body.global_position.y, body.linear_velocity.length(), body.rotation, _car.grounded])
 
 
-## Two fingers moving up together toggle the autopilot, moving down together fire the turbo.
-func _check_two_finger_swipe() -> void:
-	if _gesture_done or not _running or _start_pos.size() < 2:
+## One finger: swipe up accelerates, swipe down brakes (and stops accelerating), swipe left or right
+## changes lane. Two fingers moving up toggle the autopilot, down fire the turbo. A plain tap does nothing.
+func _check_swipes() -> void:
+	if _gesture_done or not _running or _start_pos.is_empty():
 		return
-	var total := Vector2.ZERO
 	var ids: Array = _start_pos.keys()
-	for id: Variant in ids.slice(0, 2):
+	var total := Vector2.ZERO
+	var used := mini(ids.size(), 2)
+	for id: Variant in ids.slice(0, used):
 		total += (_cur_pos[id] as Vector2) - (_start_pos[id] as Vector2)
-	total /= 2.0
+	total /= float(used)
+	if used == 1:
+		if total.length() < LANE_SWIPE_PIXELS:
+			return
+		_gesture_done = true
+		if absf(total.y) > absf(total.x):
+			if total.y < 0.0:
+				_set_accelerating(true)
+			else:
+				_set_accelerating(false)
+				_brake_time = BRAKE_TAP_SECONDS
+		else:
+			_change_lane(1 if total.x > 0.0 else -1)
+		return
 	if absf(total.y) < SWIPE_PIXELS or absf(total.y) < absf(total.x):
 		return
 	_gesture_done = true
@@ -172,6 +193,22 @@ func _check_two_finger_swipe() -> void:
 		_toggle_autopilot()
 	else:
 		_fire_turbo()
+
+
+func _set_accelerating(on: bool) -> void:
+	_accel = on
+
+
+func _change_lane(step: int) -> void:
+	var target := clampi(_lane + step, -1, 1)
+	if target == _lane:
+		Sfx.play_out_of_fuel()
+		return
+	_lane = target
+	Lane.current = target
+	get_tree().call_group("lane_bodies", "apply_lane")
+	Sfx.play_trick(0)
+	_say(Lane.name_of(target))
 
 
 func _say(text: String) -> void:
@@ -231,11 +268,11 @@ func _announce_progress() -> void:
 		_fuel_warned = 0
 
 
-## The engine follows the pedals: gas (right side of the screen) pans it right, brake (left) pans it left.
+## The engine sits in the car's lane: left lane pans it left, right lane pans it right.
 func _update_pan(delta: float) -> void:
 	var target := 0.0
 	if ScreenReader.spatial_audio and _running:
-		target = (0.8 if _car.gas else 0.0) - (0.8 if _car.brake else 0.0)
+		target = float(_lane) * LANE_PAN
 	_pan = move_toward(_pan, target, 5.0 * delta)
 	AudioBuses.set_engine_pan(_pan)
 
@@ -348,22 +385,32 @@ func _on_chunk_created(chunk: Node2D, index: int) -> void:
 		for k in 5:
 			var x := group_x + k * 72.0
 			var lift := 72.0 + sin(PI * k / 4.0) * 48.0
-			_spawn_pickup(chunk, Pickup.COIN, Vector2(x, _terrain.height_at(x) - lift))
+			_spawn_pickup(chunk, Pickup.COIN, Vector2(x, _terrain.height_at(x) - lift), _lane_of(index, 11))
 	if index >= 2 and _road != null:
 		for offset in [300.0, 2000.0]:
 			if absi(hash(Vector2i(index, int(offset)))) % 3 == 0:
 				var rock := Obstacle.new()
 				var rx: float = x0 + offset
+				rock.lane = _lane_of(index, int(offset) + 5)
 				rock.position = Vector2(rx, _terrain.height_at(rx) - Obstacle.RADIUS * 0.3)
 				chunk.add_child(rock)
 				_road.add_obstacle(rock)
 	if index > 0 and index % 6 == 4:
 		var fuel_x := x0 + 1500.0
-		_spawn_pickup(chunk, Pickup.FUEL, Vector2(fuel_x, _terrain.height_at(fuel_x) - 66.0))
+		_spawn_pickup(chunk, Pickup.FUEL, Vector2(fuel_x, _terrain.height_at(fuel_x) - 66.0), _lane_of(index, 23))
+	if index >= 1 and absi(hash(Vector2i(index, 77))) % 2 == 0:
+		var bonus_x := x0 + 700.0
+		_spawn_pickup(chunk, Pickup.BONUS, Vector2(bonus_x, _terrain.height_at(bonus_x) - 90.0), _lane_of(index, 41))
 
 
-func _spawn_pickup(chunk: Node2D, kind: int, at: Vector2) -> void:
+## A stable lane (-1, 0 or 1) for things placed in a chunk.
+func _lane_of(index: int, salt: int) -> int:
+	return absi(hash(Vector2i(index, salt))) % 3 - 1
+
+
+func _spawn_pickup(chunk: Node2D, kind: int, at: Vector2, lane: int = 0) -> void:
 	var pickup := Pickup.new()
+	pickup.lane = lane
 	pickup.kind = kind
 	pickup.position = at
 	pickup.collected.connect(_on_collected)
@@ -377,6 +424,10 @@ func _on_collected(kind: int) -> void:
 		_coin_chain = _coin_chain + 1 if now - _last_coin_time < 0.8 else 0
 		_last_coin_time = now
 		Sfx.play_coin(_coin_chain)
+	elif kind == Pickup.BONUS:
+		_coins += SUPER_BONUS_COINS
+		Sfx.play_trick(3)
+		_say("Super bonus!")
 	else:
 		Sfx.play_fuel()
 		_fuel = 1.0

@@ -31,14 +31,31 @@ static func beacon() -> AudioStreamWAV:
 	return _stream(data, samples)
 
 
-## A buzzy engine hum at about 110 Hz (whole cycles, so it loops cleanly).
-static func car_hum() -> AudioStreamWAV:
+## Higher, brighter blip for bonuses.
+static func chime() -> AudioStreamWAV:
 	var samples := RATE
 	var data := PackedByteArray()
 	data.resize(samples * 2)
 	for i in samples:
-		var t := TAU * 110.0 * i / RATE
-		var s := sin(t) * 0.5 + sin(t * 2.0) * 0.3 + sin(t * 3.0) * 0.22 + sin(t * 5.0) * 0.1
-		s *= 0.6 + 0.4 * sin(TAU * 22.0 * i / RATE)
+		var t := float(i) / RATE
+		var s := 0.0
+		for k in 2:
+			var start := k * 0.18
+			if t >= start and t < start + 0.12:
+				var env := sin(PI * (t - start) / 0.12)
+				s += sin(TAU * (880.0 + k * 440.0) * t) * env * 0.6
+		data.encode_s16(i * 2, int(s * 30000.0))
+	return _stream(data, samples)
+
+
+## A buzzy engine hum at about 110 Hz (whole cycles, so it loops cleanly).
+static func car_hum(base_hz: float = 110.0, shape: int = 0) -> AudioStreamWAV:
+	var samples := RATE
+	var data := PackedByteArray()
+	data.resize(samples * 2)
+	for i in samples:
+		var t := TAU * base_hz * i / RATE
+		var s := sin(t) * 0.5 + sin(t * 2.0) * (0.3 if shape != 1 else 0.05) + sin(t * 3.0) * (0.22 if shape != 2 else 0.5) + sin(t * 5.0) * 0.1
+		s *= 0.6 + 0.4 * sin(TAU * (22.0 + shape * 7.0) * i / RATE)
 		data.encode_s16(i * 2, int(clampf(s, -1.0, 1.0) * 24000.0))
 	return _stream(data, samples)

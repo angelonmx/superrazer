@@ -43,6 +43,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var px := _car.chassis.global_position.x
 	_listener.global_position = _car.chassis.global_position
+	Lane.listener = _car.chassis.global_position
 	_spawn_traffic(delta, px)
 	_check_obstacles(px)
 	_check_cars(px)
@@ -59,6 +60,7 @@ func _spawn_traffic(delta: float, px: float) -> void:
 	var roll := randf()
 	car.kind = TrafficCar.Kind.NORMAL if roll < 0.5 else (TrafficCar.Kind.FAST if roll < 0.8 else TrafficCar.Kind.WOBBLY)
 	car.terrain = _terrain
+	car.lane = [-1, -1, 0, 1, 1][randi() % 5]
 	var oncoming := randf() < 0.65
 	if oncoming:
 		car.speed = -620.0 if car.kind == TrafficCar.Kind.FAST else -260.0
@@ -81,13 +83,15 @@ func _check_obstacles(px: float) -> void:
 		if metres < -5.0:
 			_obstacles.remove_at(i)
 			continue
-		for threshold: int in OBSTACLE_WARN_M:
+		var lane_now: int = (rock.get("lane") as int)
+		var thresholds: Array = OBSTACLE_WARN_M if lane_now == Lane.current else [50]
+		for threshold: int in thresholds:
 			var key := "warn%d" % threshold
 			if metres <= threshold and not rock.has_meta(key):
 				for other: int in OBSTACLE_WARN_M:
 					if other >= threshold:
 						rock.set_meta("warn%d" % other, true)
-				_speak(Loc.t("obstacle %d meters to the right") % threshold)
+				_speak(Loc.t("obstacle %d meters, %s") % [threshold, Lane.name_of(lane_now)])
 				break
 
 
@@ -111,14 +115,14 @@ func _approaching(car: TrafficCar, dx: float) -> bool:
 	return (dx > 0.0 and car.speed < _car.chassis.linear_velocity.x) or (dx < 0.0 and car.speed > _car.chassis.linear_velocity.x)
 
 
-func _car_phrase(car: TrafficCar, dx: float) -> String:
-	var right := dx > 0.0
+func _car_phrase(car: TrafficCar, _dx: float) -> String:
+	var where := Lane.name_of(car.lane)
 	match car.kind:
 		TrafficCar.Kind.FAST:
-			return Loc.t("car approaching at high speed on the right") if right else Loc.t("car approaching at high speed on the left")
+			return Loc.t("car approaching at high speed, %s") % where
 		TrafficCar.Kind.WOBBLY:
-			return Loc.t("car with a wobbly driver on the right") if right else Loc.t("car with a wobbly driver on the left")
-	return Loc.t("car approaching on the right") if right else Loc.t("car approaching on the left")
+			return Loc.t("car with a wobbly driver, %s") % where
+	return Loc.t("car approaching, %s") % where
 
 
 func _speak(text: String) -> void:
