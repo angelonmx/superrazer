@@ -24,5 +24,5 @@ mkdir -p build
 ls -la build/hilldemo.apk
 if [[ "$1" == "install" ]]; then
   adb install -r build/hilldemo.apk
-  adb shell monkey -p com.hillgame.demo -c android.intent.category.LAUNCHER 1 >/dev/null
+  adb shell monkey -p com.angelonmx.superrazer -c android.intent.category.LAUNCHER 1 >/dev/null
 fi
