@@ -13,6 +13,10 @@ const TURBO_SECONDS := 3.0
 const TURBO_COOLDOWN := 7.0
 const TURBO_ACCEL := 1100.0
 const SUPER_BONUS_COINS := 100
+## Bonus pickups by kind; repeats set how often each turns up. 3 in 8 are bad.
+const BONUS_TABLE := [0, 0, 0, 1, 1, 2, 2, 3, 4, 5]
+const BOOST_SECONDS := 6.0
+const SLOW_SECONDS := 6.0
 const SWIPE_PIXELS := 150.0
 const LANE_SWIPE_PIXELS := 50.0
 const BRAKE_DRAG_PIXELS := 60.0
@@ -40,6 +44,10 @@ var _coins := 0
 var _bonuses := 0
 var _tricks := 0
 var _near_misses := 0
+var _boost_left := 0.0
+var _prev_gas := false
+var _brake_snd := 0.0
+var _slow_left := 0.0
 var _near_chain := 0
 var _last_near := -100.0
 var _best := 0.0
@@ -94,6 +102,7 @@ func _ready() -> void:
 	add_child(_terrain)
 	_terrain.update(START_X)
 	_car = _spawn_vehicle(START_X, _autodrive)
+	_car.gearbox.shifted.connect(_on_shifted)
 	if _bench:
 		for i in BENCH_BOTS:
 			_bots.append(_spawn_vehicle(START_X - 230.0 * (i + 1), true))
@@ -114,6 +123,10 @@ func _ready() -> void:
 	_cam.zoom = Vector2(1.25, 1.25)
 	add_child(_cam)
 	_cam.make_current()
+	if not _bench:
+		var weather := Weather.new()
+		add_child(weather)
+		weather.setup(_car, _terrain, _cam, stage_id, _say)
 	_cam.reset_physics_interpolation()
 	_hud = Hud.new()
 	add_child(_hud)
@@ -159,6 +172,8 @@ func _physics_process(delta: float) -> void:
 	_landing_sound(delta, body)
 	_car.autopilot = _autopilot and _fuel > 0.0 and _running
 	_tick_turbo(delta, body)
+	_tick_bonus_effects(delta, body)
+	_tick_car_sounds(delta, body)
 	_update_pan(delta)
 	if _tilt != null and _running:
 		_tilt.update(body.rotation, body.angular_velocity, _car.grounded == 0, delta)
@@ -264,6 +279,7 @@ func _toggle_autopilot() -> void:
 
 
 func _fire_turbo() -> void:
+	var body_for_turbo := _car.chassis
 	if not GameState.owns_perk("turbo"):
 		_say("You do not have the turbo. Buy it in the shop.")
 		return
@@ -273,7 +289,8 @@ func _fire_turbo() -> void:
 		_say("Turbo recharging.")
 		return
 	_turbo_left = TURBO_SECONDS
-	Sfx.play_trick(4)
+	Sfx.play_turbo_bang()
+	body_for_turbo.apply_central_impulse(body_for_turbo.global_transform.x * body_for_turbo.mass * 500.0 * _turbo_kit())
 	_say("Turbo!")
 
 
@@ -460,6 +477,8 @@ func _spawn_pickup(chunk: Node2D, kind: int, at: Vector2, lane: int = 0) -> void
 	var pickup := Pickup.new()
 	pickup.lane = lane
 	pickup.kind = kind
+	if kind == Pickup.BONUS:
+		pickup.sub = BONUS_TABLE[absi(hash(Vector2i(int(at.x), 91))) % BONUS_TABLE.size()]
 	pickup.position = at
 	pickup.collected.connect(_on_collected)
 	chunk.add_child(pickup)
@@ -469,22 +488,109 @@ func _boosted(amount: int) -> int:
 	return int(round(amount * 1.5)) if GameState.owns_perk("coin_boost") else amount
 
 
-func _on_collected(kind: int) -> void:
+## A coin is worth anything from 1 to 1000 coins, mostly small.
+func _random_coin() -> int:
+	var r := randf()
+	if r < 0.55:
+		return randi_range(1, 15)
+	if r < 0.82:
+		return randi_range(15, 60)
+	if r < 0.94:
+		return randi_range(60, 200)
+	if r < 0.99:
+		return randi_range(200, 600)
+	return randi_range(600, 1000)
+
+
+func _on_collected(kind: int, sub: int) -> void:
 	if kind == Pickup.COIN:
-		_coins += _boosted(Catalog.COIN_VALUE)
+		var value := _boosted(_random_coin())
+		_coins += value
 		var now := Time.get_ticks_msec() / 1000.0
 		_coin_chain = _coin_chain + 1 if now - _last_coin_time < 0.8 else 0
 		_last_coin_time = now
 		Sfx.play_coin(_coin_chain)
+		if value >= 100:
+			Sfx.play_trick(mini(value / 150, 4))
+			_say(Loc.t("%d coins!") % value)
 	elif kind == Pickup.BONUS:
-		_bonuses += 1
-		_coins += _boosted(SUPER_BONUS_COINS * (2 if GameState.owns_perk("bonus_boost") else 1))
-		Sfx.play_trick(3)
-		_say("Super bonus!")
+		_collect_bonus(sub)
 	else:
 		Sfx.play_fuel()
 		_fuel = 1.0
 		_stopped_for = 0.0
+
+
+func _collect_bonus(sub: int) -> void:
+	match sub:
+		Pickup.B_SUPER:
+			_bonuses += 1
+			_coins += _boosted(SUPER_BONUS_COINS * (2 if GameState.owns_perk("bonus_boost") else 1))
+			Sfx.play_trick(3)
+			_say("Super bonus!")
+		Pickup.B_SPEED:
+			_bonuses += 1
+			_boost_left = BOOST_SECONDS
+			Sfx.play_trick(4)
+			_say("Speed boost!")
+		Pickup.B_FUEL:
+			_bonuses += 1
+			_fuel = minf(_fuel + 0.5, 1.0)
+			_stopped_for = 0.0
+			Sfx.play_fuel()
+			_say("Fuel bonus!")
+		Pickup.B_SLOW:
+			_slow_left = SLOW_SECONDS
+			Sfx.play_out_of_fuel()
+			_say("Heavy load! Slowing down.")
+		Pickup.B_LEAK:
+			_fuel = maxf(_fuel - 0.35, 0.02)
+			Sfx.play_out_of_fuel()
+			_say("Fuel leak!")
+		Pickup.B_THIEF:
+			var lost := mini(_coins, maxi(50, int(_coins * 0.3)))
+			_coins -= lost
+			Sfx.play_out_of_fuel()
+			_say(Loc.t("Thief! You lose %d coins.") % lost)
+
+
+## Speed boost pushes forward, heavy load drags back.
+## Exhaust pops and backfires (only with the Exhaust upgrade) and brake squeal.
+func _tick_car_sounds(delta: float, body: RigidBody2D) -> void:
+	if not _running:
+		_prev_gas = false
+		return
+	var level := GameState.upgrade_level(GameState.selected_vehicle, "exhaust")
+	if level > 0 and _prev_gas and not _car.gas and _car.spin_ratio() > 0.4:
+		var pops := randi_range(1, 1 + level / 3)
+		for i in pops:
+			get_tree().create_timer(0.07 * i + randf() * 0.05).timeout.connect(Sfx.play_pop.bind(randf() < 0.1 * level))
+	_prev_gas = _car.gas
+	_brake_snd -= delta
+	var speed := body.linear_velocity.x / 1400.0
+	if _car.brake and _car.grounded > 0 and speed > 0.12 and _brake_snd <= 0.0:
+		Sfx.play_brake(speed)
+		_brake_snd = 0.45
+
+
+## An animal bumped the car: it spends a little fuel.
+func animal_bite(amount: float) -> void:
+	_fuel = maxf(_fuel - amount, 0.02)
+
+
+func _on_shifted(_gear: int) -> void:
+	var level := GameState.upgrade_level(GameState.selected_vehicle, "exhaust")
+	if level >= 2 and _running and randf() < 0.15 * level:
+		Sfx.play_pop(level >= 4)
+
+
+func _tick_bonus_effects(delta: float, body: RigidBody2D) -> void:
+	if _boost_left > 0.0 and _running:
+		_boost_left -= delta
+		body.apply_central_force(body.global_transform.x * body.mass * TURBO_ACCEL * 0.5)
+	if _slow_left > 0.0 and _running:
+		_slow_left -= delta
+		body.apply_central_force(-body.linear_velocity * body.mass * 0.9)
 
 
 ## Passing a car in the next lane at close range pays a bonus. Chain them within 8 seconds for more.

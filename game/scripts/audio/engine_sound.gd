@@ -119,6 +119,8 @@ func _apply() -> void:
 	var weights := EngineBank.layer_weights(_rpm)
 	var wobble := 1.0 + sin(_clock * TAU * IDLE_WOBBLE_HZ) * IDLE_WOBBLE_DEPTH * (1.0 - _rpm)
 	var master_db := MASTER_DB + lerpf(OFF_THROTTLE_DB, 0.0, _load) + AIRBORNE_DB * _air
+	if _rpm > 0.96 and _load > 0.8 and _air < 0.5:
+		master_db -= 5.0 * (0.5 + 0.5 * sin(_clock * TAU * 15.0)) # rev limiter: the engine strains at its limit
 	for i in _players.size():
 		var bright := i / float(_players.size() - 1)
 		var layer_db := master_db + BRIGHT_OFF_THROTTLE_DB * bright * (1.0 - _load)

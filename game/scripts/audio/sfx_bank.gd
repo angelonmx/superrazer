@@ -8,6 +8,7 @@ const IDS: Array[StringName] = [
 	&"coin", &"fuel", &"thud_soft", &"thud_hard", &"crash",
 	&"trick", &"ui_click", &"ui_purchase", &"out_of_fuel",
 	&"earcon_flip", &"earcon_explore", &"earcon_activate", &"earcon_screen", &"earcon_slider",
+	&"pop", &"backfire", &"turbo_bang", &"brake_squeal",
 ]
 
 static var _streams: Dictionary = {}
@@ -56,6 +57,14 @@ static func build_samples(id: StringName) -> PackedFloat32Array:
 			return _earcon_explore()
 		&"earcon_activate":
 			return _earcon_activate()
+		&"pop":
+			return _pop()
+		&"backfire":
+			return _backfire()
+		&"turbo_bang":
+			return _turbo_bang()
+		&"brake_squeal":
+			return _brake_squeal()
 		&"earcon_screen":
 			return _earcon_screen()
 		&"earcon_slider":
@@ -199,4 +208,45 @@ static func _earcon_slider() -> PackedFloat32Array:
 	var buf := AudioSynth.blank(0.14)
 	AudioSynth.add_tone(buf, 0.0, 0.12, 440.0, 440.0, 0.7, 0.07, 0.003)
 	AudioSynth.add_tone(buf, 0.0, 0.1, 880.0, 880.0, 0.12, 0.05, 0.003)
+	return AudioSynth.finish(buf, SfxBank.PEAK)
+
+
+## A short exhaust pop: a dull thump with a crack on top.
+static func _pop() -> PackedFloat32Array:
+	var buf := AudioSynth.blank(0.25)
+	AudioSynth.add_tone(buf, 0.0, 0.12, 190.0, 70.0, 0.9, 0.04, 0.03)
+	AudioSynth.add_band_noise(buf, 0.0, 0.1, 1400.0, 0.9, 0.9, 0.025, 201)
+	AudioSynth.add_band_noise(buf, 0.0, 0.18, 500.0, 0.8, 0.5, 0.05, 202)
+	AudioSynth.soft_clip(buf, 1.6)
+	return AudioSynth.finish(buf, SfxBank.PEAK)
+
+
+## A big backfire bang with a rumbling tail.
+static func _backfire() -> PackedFloat32Array:
+	var buf := AudioSynth.blank(0.6)
+	AudioSynth.add_tone(buf, 0.0, 0.3, 140.0, 45.0, 1.0, 0.1, 0.05)
+	AudioSynth.add_band_noise(buf, 0.0, 0.2, 900.0, 0.6, 1.0, 0.05, 211)
+	AudioSynth.add_band_noise(buf, 0.02, 0.45, 300.0, 0.7, 0.7, 0.14, 212)
+	AudioSynth.add_band_noise(buf, 0.12, 0.05, 2200.0, 1.4, 0.4, 0.015, 213)
+	AudioSynth.soft_clip(buf, 2.0)
+	return AudioSynth.finish(buf, SfxBank.PEAK)
+
+
+## Turbo: a hard bang followed by a rising whoosh.
+static func _turbo_bang() -> PackedFloat32Array:
+	var buf := AudioSynth.blank(1.0)
+	AudioSynth.add_tone(buf, 0.0, 0.3, 120.0, 40.0, 1.0, 0.1, 0.05)
+	AudioSynth.add_band_noise(buf, 0.0, 0.2, 1000.0, 0.6, 1.0, 0.05, 221)
+	AudioSynth.add_hiss(buf, 0.08, 0.8, 3500.0, 0.55, 0.3, 222, 0.12)
+	AudioSynth.add_tone(buf, 0.1, 0.8, 300.0, 1400.0, 0.25, 0.4, 0.5)
+	AudioSynth.soft_clip(buf, 1.8)
+	return AudioSynth.finish(buf, SfxBank.PEAK)
+
+
+## Tyre squeal for hard braking.
+static func _brake_squeal() -> PackedFloat32Array:
+	var buf := AudioSynth.blank(0.5)
+	AudioSynth.add_tone(buf, 0.0, 0.45, 2300.0, 1700.0, 0.45, 0.35, 0.3)
+	AudioSynth.add_tone(buf, 0.0, 0.45, 3100.0, 2300.0, 0.25, 0.3, 0.3)
+	AudioSynth.add_band_noise(buf, 0.0, 0.45, 2600.0, 1.2, 0.5, 0.3, 231)
 	return AudioSynth.finish(buf, SfxBank.PEAK)

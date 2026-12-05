@@ -119,6 +119,15 @@ func _make_context(index: int) -> ChunkContext:
 	return ctx
 
 
+## Weather changes how slippery the road is. 1.0 is dry.
+var friction_scale := 1.0:
+	set(value):
+		friction_scale = value
+		for material: PhysicsMaterial in _materials:
+			material.friction = _spec.friction * value
+var _materials: Array = []
+
+
 func _make_body(top: PackedVector2Array) -> StaticBody2D:
 	var segments := PackedVector2Array()
 	for i in range(top.size() - 1):
@@ -129,7 +138,10 @@ func _make_body(top: PackedVector2Array) -> StaticBody2D:
 	var collider := CollisionShape2D.new()
 	collider.shape = shape
 	var material := PhysicsMaterial.new()
-	material.friction = _spec.friction
+	material.friction = _spec.friction * friction_scale
+	_materials.append(material)
+	if _materials.size() > 40:
+		_materials.pop_front()
 	var body := StaticBody2D.new()
 	body.collision_layer = COLLISION_LAYER
 	body.collision_mask = 0

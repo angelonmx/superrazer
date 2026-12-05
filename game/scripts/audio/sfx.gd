@@ -22,6 +22,7 @@ const LEVEL_DB := {
 	&"coin": -5.0, &"fuel": -3.0, &"thud_soft": -2.0, &"thud_hard": 0.0, &"crash": 0.0,
 	&"trick": -4.0, &"ui_click": -8.0, &"ui_purchase": -3.0, &"out_of_fuel": -2.0,
 	&"earcon_flip": -6.0, &"earcon_explore": -12.0, &"earcon_activate": -5.0, &"earcon_screen": -6.0, &"earcon_slider": -6.0,
+	&"pop": -4.0, &"backfire": -2.0, &"turbo_bang": -1.0, &"brake_squeal": -12.0,
 }
 
 static var _pool: Pool
@@ -91,6 +92,19 @@ static func play_ui_click() -> void:
 
 static func play_ui_purchase() -> void:
 	play(&"ui_purchase")
+
+
+static func play_pop(strong: bool = false) -> void:
+	play(&"backfire" if strong else &"pop", 0.0, randf_range(0.85, 1.2))
+
+
+static func play_turbo_bang() -> void:
+	play(&"turbo_bang")
+
+
+## `speed01` is 0..1; the squeal is louder and higher the faster the car was going.
+static func play_brake(speed01: float) -> void:
+	play(&"brake_squeal", linear_to_db(clampf(speed01, 0.05, 1.0)), 0.9 + speed01 * 0.3 + randf_range(-0.04, 0.04))
 
 
 static func play_out_of_fuel() -> void:

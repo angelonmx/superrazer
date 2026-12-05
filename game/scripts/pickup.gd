@@ -2,9 +2,14 @@ class_name Pickup
 extends Area2D
 ## Coin or fuel can floating above the track.
 
-signal collected(kind: int)
+signal collected(kind: int, sub: int)
 
 enum { COIN, FUEL, BONUS }
+## Bonus kinds. The first three are good, the last three are bad (low buzzing sound, red star).
+enum { B_SUPER, B_SPEED, B_FUEL, B_SLOW, B_LEAK, B_THIEF }
+const BAD_FROM := 3
+static var _bad_beacon: AudioStreamWAV
+var sub := 0
 
 var kind := COIN
 var lane := 0
@@ -39,9 +44,14 @@ func _ready() -> void:
 		if _chime == null:
 			_chime = Tones.chime()
 		_sound = AudioStreamPlayer2D.new()
-		_sound.stream = _chime if kind == BONUS else Tones.beacon()
+		if kind == BONUS and sub >= BAD_FROM:
+			if _bad_beacon == null:
+				_bad_beacon = Tones.beacon(110.0, 3)
+			_sound.stream = _bad_beacon
+		else:
+			_sound.stream = _chime if kind == BONUS else Tones.beacon()
 		Lane.make_player(_sound, -10.0)
-		_sound.pitch_scale = 1.0 if kind == BONUS else 0.6
+		_sound.pitch_scale = 0.6 if kind != BONUS else [1.0, 1.45, 0.8, 1.0, 1.0, 1.0][sub]
 		add_child(_sound)
 		_sound.play(randf())
 	_phase = position.x * 0.01
@@ -85,11 +95,12 @@ func _draw_bonus() -> void:
 		var radius := 34.0 if i % 2 == 0 else 15.0
 		var a := -PI / 2.0 + TAU * i / 10.0
 		star.append(Vector2(cos(a), sin(a)) * radius)
-	Shapes.poly(_art, star, Color("1fbfae"))
+	var bad := sub >= BAD_FROM
+	Shapes.poly(_art, star, Color("c93030") if bad else (Color("e0b020") if sub == B_SPEED else Color("1fbfae")))
 	var inner := PackedVector2Array()
 	for p in star:
 		inner.append(p * 0.62)
-	Shapes.poly(_art, inner, Color("9ffff0"))
+	Shapes.poly(_art, inner, Color("ffb0b0") if bad else Color("9ffff0"))
 
 
 func _draw_fuel() -> void:
@@ -105,7 +116,7 @@ func _on_body_entered(_body: Node) -> void:
 	if _taken:
 		return
 	_taken = true
-	collected.emit(kind)
+	collected.emit(kind, sub)
 	var tween := create_tween().set_parallel()
 	tween.tween_property(_art, "scale", Vector2.ONE * 1.8, 0.2)
 	tween.tween_property(_art, "modulate:a", 0.0, 0.2)
