@@ -20,9 +20,9 @@ fi
 
 : "${GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD:?export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD (the password of your Android debug keystore) to export the APK}"
 mkdir -p build
-"$GODOT" --headless --path game --export-debug "Android" ../build/hilldemo.apk 2>&1 | grep -E "ERROR|Signed" || true
-ls -la build/hilldemo.apk
+"$GODOT" --headless --path game --export-debug "Android" ../build/superrazer.apk 2>&1 | grep -E "ERROR|Signed" || true
+ls -la build/superrazer.apk
 if [[ "$1" == "install" ]]; then
-  adb install -r build/hilldemo.apk
+  adb install -r build/superrazer.apk
   adb shell monkey -p com.angelonmx.superrazer -c android.intent.category.LAUNCHER 1 >/dev/null
 fi
