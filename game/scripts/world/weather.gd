@@ -253,9 +253,9 @@ static func _stream(id: String) -> AudioStream:
 static func _recorded(id: String) -> AudioStream:
 	var looping := id.begins_with("amb_") or id.begins_with("evt_")
 	var path := ("res://audio/ambience/%s.ogg" if looping else "res://audio/fx/%s.ogg") % id
-	if not ResourceLoader.exists(path):
+	if not AudioPack.has_pack(path):
 		return null
-	var stream := (load(path) as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
+	var stream := (AudioPack.load_stream(path) as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
 	if stream == null:
 		return null
 	stream.loop = looping

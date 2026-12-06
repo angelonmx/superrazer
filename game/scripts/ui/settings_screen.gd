@@ -8,6 +8,7 @@ const SECTIONS := [
 	["AUDIO", "settings_audio"],
 	["SCREEN READER", "reader"],
 	["UPDATES", "settings_updates"],
+	["PERMISSIONS", "settings_permissions"],
 	["TIPS", "tips"],
 	["ABOUT", "about"],
 ]

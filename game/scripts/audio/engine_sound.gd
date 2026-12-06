@@ -145,10 +145,10 @@ func _apply() -> void:
 
 func _add_recorded_v8_layers() -> void:
 	for path in ["res://audio/engine/v8_acceleration.ogg", "res://audio/engine/v8_deceleration.ogg"]:
-		if not ResourceLoader.exists(path):
+		if not AudioPack.has_pack(path):
 			push_warning("EngineSound: missing recorded V8 sample %s" % path)
 			return
-		var source := load(path) as AudioStreamOggVorbis
+		var source := AudioPack.load_stream(path) as AudioStreamOggVorbis
 		if source == null:
 			push_warning("EngineSound: unsupported recorded V8 sample %s" % path)
 			return

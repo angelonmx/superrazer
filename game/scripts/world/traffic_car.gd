@@ -66,8 +66,8 @@ func _ready() -> void:
 	add_child(_player)
 	_player.play(randf() * 0.8)
 	if kind != Kind.TRUCK:
-		if _passby_stream == null and ResourceLoader.exists("res://audio/fx/traffic_passby.ogg"):
-			_passby_stream = load("res://audio/fx/traffic_passby.ogg") as AudioStream
+		if _passby_stream == null and AudioPack.has_pack("res://audio/fx/traffic_passby.ogg"):
+			_passby_stream = AudioPack.load_stream("res://audio/fx/traffic_passby.ogg")
 		if _passby_stream != null:
 			_passby_player = AudioStreamPlayer2D.new()
 			_passby_player.stream = _passby_stream

@@ -17,6 +17,10 @@ func _ready() -> void:
 	columns.add_child(_build_left_column())
 	columns.add_child(_build_right_column())
 	_showcase.show_vehicle(GameState.selected_vehicle, true)
+	if OS.get_name() == "Android":
+		AppPermissions.request_notifications()
+		PermissionsDialog.show_if_needed(self)
+	AudioPackDialog.show_if_needed(self)
 	if Updates.autocheck_enabled():
 		var updates := Updates.new()
 		add_child(updates)

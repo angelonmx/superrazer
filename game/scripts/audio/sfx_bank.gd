@@ -31,8 +31,8 @@ static func clear() -> void:
 ## synthesised recipe stays as a fallback when the file is not there.
 static func build(id: StringName) -> AudioStream:
 	var path := "res://audio/fx/%s.ogg" % id
-	if ResourceLoader.exists(path):
-		var stream := load(path) as AudioStream
+	if AudioPack.has_pack(path):
+		var stream := AudioPack.load_stream(path)
 		if stream != null:
 			return stream
 	return AudioSynth.to_stream(build_samples(id))

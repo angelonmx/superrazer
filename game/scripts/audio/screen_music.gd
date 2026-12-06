@@ -94,9 +94,9 @@ func play_track(track_id: String) -> void:
 		return
 	track = track_id
 	var path := "res://audio/music/%s.ogg" % track_id
-	if not ResourceLoader.exists(path):
+	if not AudioPack.has_pack(path):
 		return
-	var stream := load(path) as AudioStreamOggVorbis
+	var stream := AudioPack.load_stream(path) as AudioStreamOggVorbis
 	if stream == null:
 		return
 	stream.loop = true

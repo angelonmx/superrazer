@@ -68,10 +68,10 @@ static func recorded_available() -> bool:
 		var streams: Array[AudioStreamWAV] = []
 		for index: int in SETS[current_set]:
 			var path := "res://audio/engine/loop_%d.wav" % index
-			if not ResourceLoader.exists(path):
+			if not AudioPack.has_pack(path):
 				streams.clear()
 				break
-			var stream := (load(path) as AudioStreamWAV).duplicate() as AudioStreamWAV
+			var stream := (AudioPack.load_stream(path) as AudioStreamWAV).duplicate() as AudioStreamWAV
 			stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			stream.loop_begin = 0
 			stream.loop_end = stream.data.size() / 2

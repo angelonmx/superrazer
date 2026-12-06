@@ -10,6 +10,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - name: Install Godot and export templates
@@ -72,6 +73,7 @@ jobs:
           $ANDROID_HOME/build-tools/35.0.1/aapt dump permissions build/superrazer.apk
           $ANDROID_HOME/build-tools/35.0.1/aapt dump permissions build/superrazer.apk | grep "uses-permission: name='android.permission.INTERNET'"
           $ANDROID_HOME/build-tools/35.0.1/aapt dump permissions build/superrazer.apk | grep "uses-permission: name='android.permission.REQUEST_INSTALL_PACKAGES'"
+          $ANDROID_HOME/build-tools/35.0.1/aapt dump permissions build/superrazer.apk | grep "uses-permission: name='android.permission.POST_NOTIFICATIONS'"
       - name: Sign with the release key
         # Re-signs the exported APK with the owner's key. apksigner replaces the placeholder debug
         # signature and handles a key password that differs from the keystore password, which the
@@ -88,6 +90,8 @@ jobs:
           $BT/apksigner verify --verbose --print-certs build/superrazer-signed.apk
           mv build/superrazer-signed.apk build/superrazer.apk
           rm build/aligned.apk
+      - name: Audio pack asset
+        run: cd game && zip -qr ../build/superrazer-audio.zip audio -x "*.import" && ls -la build
       - uses: actions/upload-artifact@v4
         with: { name: superrazer-apk, path: build/superrazer.apk }
       - name: Release
@@ -96,7 +100,14 @@ jobs:
         run: |
           if [ "$OFFICIAL" = "true" ]; then
             mv build/superrazer.apk build/SuperRazer-Universal-Release.apk
-            gh release create "${{ github.ref_name }}" build/SuperRazer-Universal-Release.apk --title "Super Razer ${{ github.ref_name }}" --notes "Official release. Universal APK (armeabi-v7a + arm64-v8a), version ${{ github.ref_name }}, signed with the owner's key."
+            PREV=$(git tag --sort=-creatordate | grep -m1 -v "^${{ github.ref_name }}$" || true)
+            {
+              echo "Versión ${{ github.ref_name }} de Super Razer. APK universal (armeabi-v7a + arm64-v8a), firmado con la clave del autor."
+              echo ""
+              echo "Registro de cambios:"
+              if [ -n "$PREV" ]; then git log --pretty=format:"- %s" "$PREV..HEAD"; else git log --pretty=format:"- %s" -10; fi
+            } > release_notes.md
+            gh release create "${{ github.ref_name }}" build/SuperRazer-Universal-Release.apk build/superrazer-audio.zip --title "Super Razer ${{ github.ref_name }}" --notes-file release_notes.md
           else
-            gh release create "${{ github.ref_name }}" build/superrazer.apk --title "${{ github.ref_name }}" --notes "Super Razer test build (debug-signed prerelease)" --prerelease
+            gh release create "${{ github.ref_name }}" build/superrazer.apk build/superrazer-audio.zip --title "${{ github.ref_name }}" --notes "Super Razer test build (debug-signed prerelease)" --prerelease
           fi

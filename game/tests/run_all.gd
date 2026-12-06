@@ -17,6 +17,7 @@ func _ready() -> void:
 	_test_v10()
 	_test_economy_631()
 	_test_driving_feel()
+	_test_audio_pack()
 	print("TESTS %d checks, %d failed" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -26,6 +27,37 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		_failures += 1
 		printerr("FAIL: " + message)
+
+
+func _test_audio_pack() -> void:
+	var files := AudioPack.manifest_files()
+	_check(files.size() >= 39, "the audio manifest lists every bundled sound")
+	_check(AudioPack.missing().is_empty(), "no sounds are missing in a normal install")
+	# A downloaded copy wins over the bundled one.
+	var probe := "user://audio/fx/__probe.ogg"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(probe.get_base_dir()))
+	var f := FileAccess.open(probe, FileAccess.WRITE)
+	f.store_string("probe")
+	f.close()
+	_check(AudioPack.has_pack("res://audio/fx/__probe.ogg"), "downloaded sounds count as present")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(probe))
+	# The extractor refuses traversal and writes under user://audio.
+	var zip_path := ProjectSettings.globalize_path("user://test_pack.zip")
+	DirAccess.make_dir_recursive_absolute(zip_path.get_base_dir())
+	var writer := ZIPPacker.new()
+	_check(writer.open(zip_path) == OK, "test pack zip opens")
+	writer.start_file("audio/fx/packed_test.txt")
+	writer.write_file("packed".to_utf8_buffer())
+	writer.close_file()
+	writer.start_file("../evil.txt")
+	writer.write_file("no".to_utf8_buffer())
+	writer.close_file()
+	writer.close()
+	_check(AudioPack._extract(zip_path) == "", "the extractor accepts a clean pack")
+	_check(FileAccess.file_exists("user://audio/fx/packed_test.txt"), "the extractor writes into user://audio")
+	_check(not FileAccess.file_exists("user://evil.txt"), "the extractor refuses path traversal")
+	DirAccess.remove_absolute(zip_path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://audio/fx/packed_test.txt"))
 
 
 func _test_driving_feel() -> void:

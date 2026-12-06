@@ -25,7 +25,7 @@ func _ready() -> void:
 	Loc.language = "en"
 	GameState.reset_progress()
 	GameState.add_coins(25000)
-	for id in ["main", "garage", "vehicle", "workshop", "shop", "stages", "settings", "settings_general", "settings_audio", "settings_updates", "music_volumes", "tips", "about", "reader", "reader_engines", "reader_voices", "challenge_cars"]:
+	for id in ["main", "garage", "vehicle", "workshop", "shop", "stages", "settings", "settings_general", "settings_audio", "settings_updates", "settings_permissions", "music_volumes", "tips", "about", "reader", "reader_engines", "reader_voices", "challenge_cars"]:
 		var root := MenuRoot.new()
 		add_child(root)
 		await get_tree().process_frame
@@ -101,6 +101,16 @@ func _ready() -> void:
 	_check(Updates.autocheck_enabled(), "update autocheck switch persists")
 	Updates.set_autocheck(false)
 	_check(Updates.is_newer("v1.1.0") and not Updates.is_newer("v1.0.0") and not Updates.is_newer("v0.9.0"), "update version comparison")
+	# Permissions: on a desktop build everything counts as granted, and the section shows it.
+	_check(AppPermissions.all_granted(), "permissions count as granted off Android")
+	var perms := PermissionsScreen.new()
+	add_child(perms)
+	await get_tree().process_frame
+	var perm_texts := _texts(perms)
+	_check(perm_texts.any(func(t: String) -> bool: return t.contains("granted")), "permissions screen shows the status")
+	perms.queue_free()
+	_check(PermissionsDialog.show_if_needed(self) == null, "no permissions prompt when everything is granted")
+	_check(AudioPackDialog.show_if_needed(self) == null, "no sound download prompt when nothing is missing")
 	var project_version := Updates.current_version()
 	_check(project_version == str(ProjectSettings.get_setting("application/config/version", "")) and project_version != "", "updater reads the project's current version")
 	ProjectSettings.set_setting("application/config/version", "1.1.0")

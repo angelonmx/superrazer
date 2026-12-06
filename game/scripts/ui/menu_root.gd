@@ -86,6 +86,8 @@ func _make_screen(screen_id: String) -> MenuScreen:
 			return GeneralSettingsScreen.new()
 		"settings_updates":
 			return UpdatesScreen.new()
+		"settings_permissions":
+			return PermissionsScreen.new()
 		"settings_audio":
 			return AudioSettingsScreen.new()
 		"tips":

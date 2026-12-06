@@ -18,6 +18,8 @@ if application_tag < 0 or application_end < 0:
 newline = chr(10)
 application_line = manifest.rfind(newline, 0, application_tag) + 1
 entries = ""
+if "android.permission.POST_NOTIFICATIONS" not in manifest:
+    entries += '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />' + newline
 if "android.permission.REQUEST_INSTALL_PACKAGES" not in manifest:
     entries += '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />' + newline
 if "TTS_SERVICE" not in manifest:
