@@ -3,6 +3,16 @@ extends RefCounted
 ## More Spanish texts (v0.9 and later), keyed by the English text. Checked after LocEs.
 
 const STRINGS := {
+	"High quality sound pack": "Paquete de sonidos de alta calidad",
+	"Use high quality sounds": "Usar sonidos de alta calidad",
+	"Downloaded. It takes up about %d MB.": "Descargado. Ocupa unos %d MB.",
+	"Not downloaded. These are real engine recordings; the game works the same without them.": "No descargado. Son grabaciones reales de motores; el juego funciona igual sin ellos.",
+	"Downloading the high quality sounds. It is a large file, it can take a while.": "Descargando los sonidos de alta calidad. Es un archivo grande, puede tardar.",
+	"%d percent": "%d por ciento",
+	"High quality sounds ready": "Sonidos de alta calidad listos",
+	"The download did not finish. Check your connection and try again.": "La descarga no terminó. Revisa tu conexión e inténtalo de nuevo.",
+	"High quality sounds deleted": "Sonidos de alta calidad eliminados",
+
 	"Air intake": "Admisión de aire", "Exhaust": "Escape", "Engine computer": "Computadora del motor", "Transmission": "Transmisión",
 	"Turbo kit": "Kit de turbo", "Weight reduction": "Reducción de peso", "Light wheels": "Ruedas ligeras", "Differential": "Diferencial",
 	"Brakes": "Frenos", "Anti-roll bars": "Barras estabilizadoras", "Aerodynamics": "Aerodinámica",
@@ -181,6 +191,7 @@ const STRINGS := {
 	"Missing sounds": "Faltan sonidos",
 	"You are missing the sounds. Download them, because otherwise the game will not work correctly.": "Te faltan los sonidos. Descárgalos, porque si no, el juego no funcionaría correctamente.",
 	"Download sounds": "Descargar sonidos",
+	"Download": "Descargar", "Delete": "Eliminar",
 	"Downloading sounds...": "Descargando sonidos...",
 	"Sounds ready. Enjoy them.": "Sonidos listos. Disfrútalos.",
 	"The sounds could not be downloaded. Check your connection and try again.": "No se pudieron descargar los sonidos. Revisa tu conexión e inténtalo de nuevo.",

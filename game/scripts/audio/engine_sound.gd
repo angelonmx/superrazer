@@ -64,7 +64,10 @@ func _exit_tree() -> void:
 ## Follows `vehicle` every frame (needs `spin_ratio()` and `gas`; fades out on its `crashed` signal).
 func bind(vehicle: Node) -> void:
 	_vehicle = vehicle
-	if vehicle.has_method("engine_sound_variant") and vehicle.call("engine_sound_variant") == "v8":
+	var variant := ""
+	if vehicle.has_method("engine_sound_variant"):
+		variant = str(vehicle.call("engine_sound_variant"))
+	if variant == "v8" or not EngineBank.hq_sweeps().is_empty():
 		_add_recorded_v8_layers()
 	if vehicle.has_signal("crashed") and not vehicle.is_connected("crashed", _on_vehicle_crashed):
 		vehicle.connect("crashed", _on_vehicle_crashed)
@@ -144,6 +147,20 @@ func _apply() -> void:
 
 
 func _add_recorded_v8_layers() -> void:
+	# The HQ pack's own accel/decel sweeps win over the bundled V8 ones when downloaded.
+	var hq := EngineBank.hq_sweeps()
+	if not hq.is_empty() and hq[0] != null and hq[1] != null:
+		for source: AudioStream in hq:
+			var hq_stream := source.duplicate() as AudioStream
+			if hq_stream is AudioStreamOggVorbis:
+				(hq_stream as AudioStreamOggVorbis).loop = true
+			var hq_player := AudioStreamPlayer.new()
+			hq_player.stream = hq_stream
+			hq_player.bus = AudioBuses.engine_bus()
+			hq_player.volume_db = SILENT_DB
+			add_child(hq_player)
+			_v8_players.append(hq_player)
+		return
 	for path in ["res://audio/engine/v8_acceleration.ogg", "res://audio/engine/v8_deceleration.ogg"]:
 		if not AudioPack.has_pack(path):
 			push_warning("EngineSound: missing recorded V8 sample %s" % path)

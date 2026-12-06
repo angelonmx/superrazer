@@ -65,6 +65,7 @@ var _total_distance := 0.0
 var _total_coins := 0
 var _music_on := true
 var _sfx_on := true
+var _hq_audio := true
 
 
 func _ready() -> void:
@@ -324,6 +325,20 @@ func set_sfx(enabled: bool) -> void:
 	save_game()
 
 
+## Whether downloaded HQ engine sounds are used when present (default on).
+func use_hq_audio() -> bool:
+	return _hq_audio
+
+
+func set_hq_audio(enabled: bool) -> void:
+	if enabled == _hq_audio:
+		return
+	_hq_audio = enabled
+	EngineBank.use_hq = enabled
+	settings_changed.emit()
+	save_game()
+
+
 ## Returns the screen the menu should open on, once. Empty means the main screen.
 func take_pending_screen() -> String:
 	var screen := pending_screen
@@ -347,6 +362,7 @@ func save_game() -> bool:
 	file.set_value("stats", "total_coins", _total_coins)
 	file.set_value("settings", "music", _music_on)
 	file.set_value("settings", "sfx", _sfx_on)
+	file.set_value("settings", "hq_audio", _hq_audio)
 	var temp_path := save_path + ".tmp"
 	var error := file.save(temp_path)
 	if error == OK:
@@ -362,6 +378,7 @@ func load_game() -> void:
 	_reset_progress_state()
 	_music_on = true
 	_sfx_on = true
+	_hq_audio = true
 	if not FileAccess.file_exists(save_path):
 		_announce()
 		return
@@ -459,6 +476,8 @@ func _read_progress(file: ConfigFile) -> void:
 	_total_coins = maxi(_to_int(file.get_value("stats", "total_coins", 0)), 0)
 	_music_on = bool(file.get_value("settings", "music", true))
 	_sfx_on = bool(file.get_value("settings", "sfx", true))
+	_hq_audio = bool(file.get_value("settings", "hq_audio", true))
+	EngineBank.use_hq = _hq_audio
 
 
 func _read_upgrades(file: ConfigFile) -> void:

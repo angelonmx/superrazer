@@ -15,6 +15,13 @@ const ZIP_PATH := "user://audio_pack.zip"
 const USER_DIR := "user://audio"
 const API_URL := "https://api.github.com/repos/angelonmx/superrazer/releases/latest"
 const MAX_PACK_BYTES := 100 * 1024 * 1024
+## Optional high-quality pack: real recordings, downloaded on demand from the release asset
+## superrazer-audio-hq.zip into user://audio_hq. Never bundled; the game works without it.
+const HQ_ASSET := "superrazer-audio-hq.zip"
+const HQ_ZIP := "user://audio_hq_pack.zip"
+const HQ_DIR := "user://audio_hq"
+const HQ_MANIFEST := "res://audio/manifest_hq.txt"
+const HQ_MAX_BYTES := 2100 * 1024 * 1024
 
 var _http: HTTPRequest
 
@@ -64,8 +71,83 @@ static func has_pack(res_path: String) -> bool:
 	return ResourceLoader.exists(res_path) or FileAccess.file_exists(USER_DIR.path_join(rel))
 
 
+## Files the HQ pack should contain (from the committed manifest), relative to user://audio_hq.
+static func hq_manifest_files() -> Array[String]:
+	var out: Array[String] = []
+	var text := FileAccess.get_file_as_string(HQ_MANIFEST)
+	for line in text.split("\n"):
+		var rel := line.strip_edges()
+		if rel != "":
+			out.append(rel)
+	return out
+
+
+## HQ files not yet downloaded.
+static func hq_missing() -> Array[String]:
+	var out: Array[String] = []
+	for rel in hq_manifest_files():
+		if not FileAccess.file_exists(HQ_DIR.path_join(rel)):
+			out.append(rel)
+	return out
+
+
+## True when the whole HQ pack sits in user://audio_hq.
+static func hq_downloaded() -> bool:
+	var files := hq_manifest_files()
+	return not files.is_empty() and hq_missing().is_empty()
+
+
+## Loads a stream from the HQ pack, or null when it is not downloaded. Paths are relative to
+## user://audio_hq ("engine/aventador/idle.wav"). Supports wav, ogg and mp3.
+static func load_hq(rel: String) -> AudioStream:
+	var user_path := HQ_DIR.path_join(rel)
+	if not FileAccess.file_exists(user_path):
+		return null
+	var real := ProjectSettings.globalize_path(user_path)
+	if rel.ends_with(".ogg"):
+		return AudioStreamOggVorbis.load_from_file(real)
+	if rel.ends_with(".mp3"):
+		return AudioStreamMP3.load_from_file(real)
+	if rel.ends_with(".wav"):
+		return AudioStreamWAV.load_from_file(real)
+	return null
+
+
+static func has_hq(rel: String) -> bool:
+	return FileAccess.file_exists(HQ_DIR.path_join(rel))
+
+
+## Deletes the downloaded HQ pack. Returns true when nothing is left.
+static func remove_hq() -> bool:
+	if DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(HQ_DIR)):
+		for rel in hq_manifest_files():
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(HQ_DIR.path_join(rel)))
+	return hq_missing().size() == hq_manifest_files().size()
+
+
+## Downloads the HQ pack from the latest release.
+func download_hq() -> void:
+	_download_asset(HQ_ASSET, HQ_ZIP, HQ_DIR, HQ_MAX_BYTES, true)
+
+
 ## Finds the pack's download URL in the latest release and downloads it.
 func download_pack() -> void:
+	_download_asset(PACK_ASSET, ZIP_PATH, USER_DIR, MAX_PACK_BYTES, false)
+
+
+var _asset := ""
+var _zip := ""
+var _dir := ""
+var _max := 0
+var _is_hq := false
+
+
+func _download_asset(asset: String, zip_path: String, dir: String, max_bytes: int, is_hq: bool) -> void:
+	_asset = asset
+	_zip = zip_path
+	_dir = dir
+	_max = max_bytes
+	_is_hq = is_hq
 	var api := HTTPRequest.new()
 	api.timeout = 15.0
 	add_child(api)
@@ -85,21 +167,21 @@ func _on_api_completed(result: int, code: int, _headers: PackedStringArray, body
 		download_finished.emit({"ok": false, "error": "no connection"})
 		return
 	for asset: Variant in data.get("assets", []):
-		if str(asset.get("name", "")) == PACK_ASSET:
+		if str(asset.get("name", "")) == _asset:
 			_start_download(str(asset["browser_download_url"]), int(asset.get("size", 0)))
 			return
 	download_finished.emit({"ok": false, "error": "no pack"})
 
 
 func _start_download(url: String, expected_size: int) -> void:
-	if expected_size > MAX_PACK_BYTES:
+	if expected_size > _max:
 		download_finished.emit({"ok": false, "error": "file too large"})
 		return
 	_http = HTTPRequest.new()
 	_http.timeout = 30.0
 	add_child(_http)
 	set_process(true)
-	_http.download_file = ProjectSettings.globalize_path(ZIP_PATH)
+	_http.download_file = ProjectSettings.globalize_path(_zip)
 	_http.request_completed.connect(_on_pack_downloaded)
 	if _http.request(url, ["User-Agent: superrazer-audiopack"]) != OK:
 		_http.queue_free()
@@ -117,27 +199,29 @@ func _on_pack_downloaded(result: int, code: int, _headers: PackedStringArray, _b
 	_http = null
 	set_process(false)
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(ZIP_PATH))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_zip))
 		download_finished.emit({"ok": false, "error": "no connection"})
 		return
-	var error := _extract(ProjectSettings.globalize_path(ZIP_PATH))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(ZIP_PATH))
+	var prefix := "audio_hq/" if _is_hq else "audio/"
+	var error := _extract_to(ProjectSettings.globalize_path(_zip), _dir, prefix)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(_zip))
 	if error != "":
 		download_finished.emit({"ok": false, "error": error})
 		return
-	download_finished.emit({"ok": missing().is_empty(), "error": ""})
+	var left := hq_missing() if _is_hq else missing()
+	download_finished.emit({"ok": left.is_empty(), "error": ""})
 
 
-## Unzips the pack into user://audio. Only paths under audio/ with no traversal are written.
-static func _extract(zip_path: String) -> String:
+## Unzips a pack into dir. Only paths under prefix with no traversal are written.
+static func _extract_to(zip_path: String, dir: String, prefix: String) -> String:
 	var reader := ZIPReader.new()
 	if reader.open(zip_path) != OK:
 		return "invalid pack"
 	for entry in reader.get_files():
 		var rel := entry.strip_edges()
-		if rel.ends_with("/") or not rel.begins_with("audio/") or rel.contains("..") or rel.contains("\\"):
+		if rel.ends_with("/") or not rel.begins_with(prefix) or rel.contains("..") or rel.contains("\\"):
 			continue
-		var target := USER_DIR.path_join(rel.trim_prefix("audio/"))
+		var target := dir.path_join(rel.trim_prefix(prefix))
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(target.get_base_dir()))
 		var out := FileAccess.open(target, FileAccess.WRITE)
 		if out == null:

@@ -53,7 +53,7 @@ func _test_audio_pack() -> void:
 	writer.write_file("no".to_utf8_buffer())
 	writer.close_file()
 	writer.close()
-	_check(AudioPack._extract(zip_path) == "", "the extractor accepts a clean pack")
+	_check(AudioPack._extract_to(zip_path, AudioPack.USER_DIR, "audio/") == "", "the extractor accepts a clean pack")
 	_check(FileAccess.file_exists("user://audio/fx/packed_test.txt"), "the extractor writes into user://audio")
 	_check(not FileAccess.file_exists("user://evil.txt"), "the extractor refuses path traversal")
 	DirAccess.remove_absolute(zip_path)

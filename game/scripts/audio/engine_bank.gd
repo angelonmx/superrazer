@@ -55,17 +55,91 @@ const SETS := {
 	"ev0": [6, 6, 6, 6], "ev1": [6, 6, 6, 6], "ev2": [6, 6, 6, 6],
 }
 const RECORDED_REDLINE_RPM := 3300.0
+## Maps each engine set to an HQ engine folder in the optional pack (user://audio_hq/engine/<key>).
+## Sets without an entry keep the bundled recordings; the electric sets always do.
+const HQ_SETS := {
+	"a": "jetta", "b": "focus", "c": "cruze", "d": "taurus",
+	"e": "mustang", "f": "shelby", "g": "corvette", "h": "cordoba",
+	"i": "aventador", "j": "gt3", "k": "fxxk", "l": "p918",
+	"s0": "mx5", "s1": "jetta", "s2": "focus", "s3": "rs5", "s4": "boxster",
+	"s5": "scuderia", "s6": "db11", "s7": "m3gtr", "s8": "mustang", "s9": "corvette",
+	"s10": "aventador", "s11": "gt3", "s12": "pista", "s13": "fxxk", "s14": "p918",
+}
 
 static var use_recorded := true
+## Optional HQ pack: real engine recordings per set. Off unless the pack is downloaded.
+static var use_hq := true
 ## Which engine set the next EngineSound uses. Set it before creating the sound.
 static var current_set := "a"
 static var _loops: Array[AudioStreamWAV] = []
 static var _recorded := {}
+static var _hq := {}
+static var _hq_index: Variant = null
+
+
+## The HQ pack index (engine folders, fundamentals, sweeps), parsed once from the download.
+static func hq_index() -> Dictionary:
+	if _hq_index == null:
+		_hq_index = {}
+		var text := FileAccess.get_file_as_string(AudioPack.HQ_DIR.path_join("index.json"))
+		var data: Variant = JSON.parse_string(text)
+		if data is Dictionary:
+			_hq_index = data
+	return _hq_index
+
+
+## The HQ engine for the current set, or "" when the set has none or it is not downloaded.
+static func hq_engine() -> String:
+	if not use_hq:
+		return ""
+	var key: String = HQ_SETS.get(current_set, "")
+	if key == "":
+		return ""
+	var engines: Dictionary = hq_index().get("engines", {})
+	if not engines.has(key):
+		return ""
+	for loop: Variant in engines[key].get("loops", []):
+		if not AudioPack.has_hq(str(loop)):
+			return ""
+	return key
+
+
+## True when the current set plays HQ recordings.
+static func hq_active() -> bool:
+	return hq_engine() != ""
+
+
+## Accel/decel sweep streams for the current HQ engine, empty when it has none.
+static func hq_sweeps() -> Array[AudioStream]:
+	var out: Array[AudioStream] = []
+	var key := hq_engine()
+	if key == "":
+		return out
+	var engine: Dictionary = hq_index()["engines"][key]
+	for field in ["accel", "decel"]:
+		var rel := str(engine.get(field, ""))
+		var stream := AudioPack.load_hq(rel) if rel != "" else null
+		out.append(stream)
+	return out
 
 
 static func recorded_available() -> bool:
 	if not _recorded.has(current_set):
 		var streams: Array[AudioStreamWAV] = []
+		var hq_key := hq_engine()
+		if hq_key != "":
+			if not _hq.has(current_set):
+				var hq_streams: Array[AudioStreamWAV] = []
+				for loop: Variant in hq_index()["engines"][hq_key]["loops"]:
+					var stream := (AudioPack.load_hq(str(loop)) as AudioStreamWAV).duplicate() as AudioStreamWAV
+					stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+					stream.loop_begin = 0
+					stream.loop_end = stream.data.size() / 2
+					hq_streams.append(stream)
+				_hq[current_set] = hq_streams
+			_hq[current_set] = (_hq[current_set] as Array).duplicate()
+			_recorded[current_set] = _hq[current_set]
+			return true
 		for index: int in SETS[current_set]:
 			var path := "res://audio/engine/loop_%d.wav" % index
 			if not AudioPack.has_pack(path):
@@ -88,6 +162,13 @@ static func _stops() -> Array[float]:
 	if not _using_recorded():
 		return STOPS_RPM
 	var out: Array[float] = []
+	var hq_key := hq_engine()
+	if hq_key != "":
+		var fundamentals: Array = hq_index()["engines"][hq_key]["fundamentals"]
+		var first := float(fundamentals[0])
+		for fundamental: Variant in fundamentals:
+			out.append(float(fundamental) / first * IDLE_RPM)
+		return out
 	var first: float = FUNDAMENTALS[SETS[current_set][0]]
 	for index: int in SETS[current_set]:
 		out.append(float(FUNDAMENTALS[index]) / first * IDLE_RPM)
@@ -112,6 +193,9 @@ static func clear() -> void:
 ## Virtual engine rpm for a 0..1 engine speed.
 static func real_rpm(rpm01: float) -> float:
 	var top := RECORDED_REDLINE_RPM if _using_recorded() else REDLINE_RPM
+	var hq_key := hq_engine()
+	if hq_key != "":
+		top = float(hq_index()["engines"][hq_key].get("redline", RECORDED_REDLINE_RPM))
 	return lerpf(IDLE_RPM, top, clampf(rpm01, 0.0, 1.0))
 
 
