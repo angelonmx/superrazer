@@ -218,17 +218,26 @@ func _apply_suspension(i: int, wheel: VehicleWheel, axis: Vector2) -> float:
 	return force
 
 
+## Engine braking with the pedal released, as a share of the drive torque. Scaled by the
+## gearbox's engine_brake_mult: strongest in first gear, gentle in the top gear.
+const ENGINE_BRAKE := 0.10
+
+
 ## Drive or brake torque on one wheel. Returns the torque applied.
 func _apply_drive(i: int, wheel: VehicleWheel, contact_force: float) -> float:
 	var torque := 0.0
 	var direction := 0.0
 	var share := _spec.drive_share[i]
 	if gas and share > 0.0 and wheel.angular_velocity < _max_spin * gearbox.cap_fraction():
-		torque = _spec.drive_torque * _engine * share * gearbox.torque_mult()
+		var rpm := clampf(wheel.angular_velocity / (_max_spin * gearbox.cap_fraction()), 0.0, 1.0)
+		torque = _spec.drive_torque * _engine * share * gearbox.torque_mult() * gearbox.power_curve(rpm)
 		direction = 1.0
 	elif brake and wheel.angular_velocity > -_max_spin * BRAKE_SPIN_LIMIT:
 		torque = -_spec.brake_torque * _brake_mult
 		direction = -1.0
+	elif not brake and share > 0.0 and wheel.touching and wheel.angular_velocity > 1.0:
+		# Pedal released: the engine holds the car back, like lifting off the throttle.
+		torque = -_spec.drive_torque * share * ENGINE_BRAKE * gearbox.engine_brake_mult()
 	wheel.apply_torque(torque)
 	if direction != 0.0 and wheel.touching and _tyre_bonus > 0.0:
 		_traction_assist(wheel, direction, contact_force)

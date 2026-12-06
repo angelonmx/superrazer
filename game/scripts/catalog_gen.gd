@@ -87,8 +87,9 @@ static func cars() -> Dictionary:
 		var base := BASES[i % BASES.size()]
 		var t := float(i) / float(CAR_NAMES.size() - 1)
 		var name := "%s %s" % [CAR_NAMES[i], BASE_LABEL[base]]
-		# No level cap: cars reach level 200 and the most expensive cost over 10 million coins.
-		var price := int(roundf(1500.0 * pow(9000.0, t) / 100.0)) * 100
+		# The cheapest car is the 5000-coin Zip Mini, so generated cars start above it. No level
+		# cap: cars reach level 200 and the most expensive cost over 10 million coins.
+		var price := int(roundf(5500.0 * pow(2000.0, t) / 100.0)) * 100
 		var level := 2 + int(t * 198.0)
 		var info := {
 			"name": name, "price": price, "upgrade_base": int(roundf(120.0 * pow(40.0, t) / 10.0)) * 10, "base": base,

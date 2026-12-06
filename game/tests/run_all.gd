@@ -15,6 +15,8 @@ func _initialize() -> void:
 	_test_gearbox()
 	_test_content()
 	_test_v10()
+	_test_economy_631()
+	_test_driving_feel()
 	print("TESTS %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -24,6 +26,19 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		_failures += 1
 		printerr("FAIL: " + message)
+
+
+func _test_driving_feel() -> void:
+	# The power curve pushes hard at low revs and tapers towards the gear's limit.
+	var box := Gearbox.new(true)
+	_check(box.power_curve(0.0) > 1.2, "a gear pulls hardest right after the shift")
+	_check(box.power_curve(1.0) < 0.6, "power tapers near the gear limit")
+	_check(box.power_curve(0.0) > box.power_curve(0.5) and box.power_curve(0.5) > box.power_curve(1.0), "power falls as revs rise")
+	# Engine braking: strongest in first gear, gentle in the top gear.
+	box.gear = 1
+	var first := box.engine_brake_mult()
+	box.gear = box.count
+	_check(first > box.engine_brake_mult() and box.engine_brake_mult() > 0.0, "engine braking is strongest in low gears")
 
 
 func _test_economy_631() -> void:

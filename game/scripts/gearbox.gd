@@ -57,6 +57,20 @@ func rpm_ratio(spin_fraction: float) -> float:
 	return clampf(spin_fraction / cap_fraction(), 0.0, 1.0)
 
 
+## Power delivery within a gear, as a multiplier of the gear's torque: a strong push at low
+## revs that tapers as the engine approaches the gear's limit, so each gear pulls hardest
+## right after the shift and the upshift matters. Inspired by the feel of audio racing games
+## like Top Speed; the numbers are our own.
+func power_curve(rpm: float) -> float:
+	return 1.35 - 0.9 * rpm * rpm
+
+
+## Engine braking with the pedal released, stronger in low gears: the car slows naturally
+## instead of rolling forever.
+func engine_brake_mult() -> float:
+	return float(count - gear + 1) / float(count)
+
+
 func update(delta: float, spin_fraction: float, gas: bool) -> void:
 	_cut = maxf(_cut - delta, 0.0)
 	if _cut > 0.0 or not assist:
