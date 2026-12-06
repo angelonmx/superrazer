@@ -102,7 +102,7 @@ func _ready() -> void:
 	Updates.set_autocheck(false)
 	_check(Updates.is_newer("v1.1.0") and not Updates.is_newer("v1.0.0") and not Updates.is_newer("v0.9.0"), "update version comparison")
 	var project_version := Updates.current_version()
-	_check(project_version == "1.0.3", "updater reads the project's current version")
+	_check(project_version == str(ProjectSettings.get_setting("application/config/version", "")) and project_version != "", "updater reads the project's current version")
 	ProjectSettings.set_setting("application/config/version", "1.1.0")
 	_check(not Updates.is_newer("v1.1.0") and Updates.is_newer("v1.1.1"), "updater stops offering the installed release version")
 	ProjectSettings.set_setting("application/config/version", project_version)
