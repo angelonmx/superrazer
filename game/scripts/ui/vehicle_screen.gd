@@ -31,7 +31,10 @@ func _ready() -> void:
 	column.add_child(blurb)
 	var kind := Loc.t("automatic") if GameState.has_automatic(id) else Loc.t("manual")
 	var gears := Gearbox.AUTO_GEARS if GameState.has_automatic(id) else Gearbox.MANUAL_GEARS
-	var facts := UiKit.label(Loc.t("Top speed %d kilometers per hour. Gearbox %s, %d gears.") % [Vehicle.top_speed_kmh(id, GameState.upgrade_level(id, "engine")), kind, gears], 24, UiKit.CREAM_DIM)
+	var facts_text := Loc.t("Top speed %d kilometers per hour. Gearbox %s, %d gears.") % [Vehicle.top_speed_kmh(id, GameState.upgrade_level(id, "engine")), kind, gears]
+	var km := GameState.odometer_for(id) / 1000.0
+	facts_text += " " + (Loc.t("This car has driven %d kilometers.") % int(roundf(km)))
+	var facts := UiKit.label(facts_text, 24, UiKit.CREAM_DIM)
 	facts.name = "Facts"
 	facts.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(facts)

@@ -94,6 +94,10 @@ func _make_screen(screen_id: String) -> MenuScreen:
 			return ReaderSettingsScreen.new("general")
 		"reader_voice":
 			return ReaderSettingsScreen.new("voice")
+		"reader_engines":
+			return ReaderChoiceScreen.new("engines")
+		"reader_voices":
+			return ReaderChoiceScreen.new("voices")
 	return null
 
 

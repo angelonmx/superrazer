@@ -162,6 +162,9 @@ func _physics_process(delta: float) -> void:
 	chassis.apply_torque(-applied * _spec.reaction)
 	if grounded == 0:
 		chassis.apply_torque((float(brake) - float(gas)) * _spec.air_accel * chassis.inertia)
+		if _spec.air_lift > 0.0:
+			var forward_speed := maxf(chassis.linear_velocity.x, 0.0)
+			chassis.apply_central_force(Vector2(0.0, -_spec.air_lift * forward_speed))
 	for strut in _strut_links:
 		strut.line.set_point_position(1, chassis.to_local(_rigs[strut.wheel].global_position) + strut.offset)
 

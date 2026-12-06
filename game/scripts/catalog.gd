@@ -140,15 +140,62 @@ const BASE_VEHICLES := {
 		"blurb": "A black automatic supercar. Win it by driving 3000 meters in the Inferno.",
 		"stats": {"speed": 5, "grip": 5, "stability": 4}, "tune": {"torque": 1.45, "spin": 1.28, "grip": 0.55},
 	},
+	"bike": {
+		"name": "Scout Bike", "price": 4000, "upgrade_base": 200, "base": "motorcycle", "hue": 15.0, "min_level": 3,
+		"blurb": "A light motorbike. Quick to steer, easy to flip.",
+		"stats": {"speed": 3, "grip": 2, "stability": 1}, "tune": {"torque": 1.1, "spin": 1.1},
+	},
+	"voltbike": {
+		"name": "Volt Rider", "price": 16000, "upgrade_base": 300, "base": "motorcycle", "hue": 190.0, "min_level": 9,
+		"blurb": "A stronger motorbike with a high-revving engine.",
+		"stats": {"speed": 4, "grip": 3, "stability": 2}, "tune": {"torque": 1.3, "spin": 1.2, "grip": 0.1},
+	},
+	"tractor": {
+		"name": "Field Tractor", "price": 6000, "upgrade_base": 220, "base": "tractor", "hue": 100.0, "min_level": 4,
+		"blurb": "Slow and unstoppable. Pulls hard up any hill.",
+		"stats": {"speed": 1, "grip": 5, "stability": 3}, "tune": {"torque": 1.2},
+	},
+	"bus": {
+		"name": "City Bus", "price": 14000, "upgrade_base": 280, "base": "bus", "hue": 45.0, "min_level": 6, "gearbox": "auto",
+		"blurb": "A big automatic bus. Very steady, very patient.",
+		"stats": {"speed": 2, "grip": 4, "stability": 5}, "tune": {"torque": 1.15},
+	},
+	"plane": {
+		"name": "Sky Piper", "price": 38000, "upgrade_base": 420, "base": "aeroplane", "hue": 210.0, "min_level": 12,
+		"blurb": "A small plane that glides far after a fast jump.",
+		"stats": {"speed": 3, "grip": 2, "stability": 2}, "tune": {"torque": 1.15, "spin": 1.1},
+	},
+	"space": {
+		"name": "Star Glider", "price": 55000, "upgrade_base": 480, "base": "spacecar", "hue": 260.0, "min_level": 14, "gearbox": "auto",
+		"blurb": "An electric space car. Quiet, floaty and all-wheel drive.",
+		"stats": {"speed": 4, "grip": 4, "stability": 3}, "tune": {"torque": 1.2, "grip": 0.1},
+	},
+	"drag": {
+		"name": "Rail Dragster", "price": 130000, "upgrade_base": 700, "base": "dragster", "hue": 0.0, "min_level": 18,
+		"blurb": "A drag racing rail. Brutal speed while the ground is flat.",
+		"stats": {"speed": 5, "grip": 3, "stability": 1}, "tune": {"torque": 1.25, "spin": 1.15},
+	},
+	"nebula": {
+		"name": "Nebula Cruiser", "price": 240000, "upgrade_base": 850, "base": "spacecar", "hue": 300.0, "min_level": 24, "gearbox": "auto",
+		"blurb": "A top space car. Soft springs and electric all-wheel drive.",
+		"stats": {"speed": 5, "grip": 4, "stability": 4}, "tune": {"torque": 1.35, "spin": 1.1, "grip": 0.2},
+	},
+	"cloud": {
+		"name": "Cloud Dancer", "price": 390000, "upgrade_base": 900, "base": "aeroplane", "hue": 160.0, "min_level": 30,
+		"blurb": "A graceful plane. Glides the furthest of all.",
+		"stats": {"speed": 4, "grip": 3, "stability": 3}, "tune": {"torque": 1.3, "spin": 1.2, "mass": 0.9},
+	},
 }
 const BASE_ENGINE_PITCH := {"hatchback": 1.05, "pickup": 0.92, "monster": 0.8, "supercar": 1.18,
 	"zip": 1.2, "rally": 1.1, "trail": 0.95, "hauler": 0.85, "crusher": 0.75, "skyking": 0.7, "flame": 1.25, "ghost": 1.3,
-	"city": 1.15, "sprint": 1.3, "dune": 1.0, "titan": 0.72, "comet": 1.35, "bruiser": 0.88, "phantom": 1.4}
+	"city": 1.15, "sprint": 1.3, "dune": 1.0, "titan": 0.72, "comet": 1.35, "bruiser": 0.88, "phantom": 1.4,
+	"bike": 1.35, "voltbike": 1.45, "tractor": 0.6, "bus": 0.78, "plane": 0.95, "space": 0.9, "drag": 0.85, "nebula": 1.0, "cloud": 1.05}
 ## Which recorded engine set each car uses (see EngineBank.SETS).
 const BASE_ENGINE_SET := {"hatchback": "a", "zip": "c", "rally": "b", "pickup": "d", "trail": "e", "hauler": "d",
 	"monster": "a", "crusher": "d", "skyking": "e", "supercar": "b", "flame": "c", "ghost": "e",
-	"city": "f", "sprint": "g", "dune": "h", "titan": "i", "comet": "j", "bruiser": "k", "phantom": "l"}
-const BASE_VEHICLE_ORDER: Array[String] = ["hatchback", "zip", "city", "rally", "sprint", "pickup", "trail", "dune", "hauler", "bruiser", "monster", "crusher", "titan", "skyking", "supercar", "flame", "comet", "ghost", "phantom"]
+	"city": "f", "sprint": "g", "dune": "h", "titan": "i", "comet": "j", "bruiser": "k", "phantom": "l",
+	"bike": "c", "voltbike": "h", "tractor": "a", "bus": "i", "plane": "f", "space": "ev0", "drag": "e", "nebula": "ev1", "cloud": "g"}
+const BASE_VEHICLE_ORDER: Array[String] = ["hatchback", "zip", "city", "rally", "sprint", "bike", "pickup", "trail", "dune", "tractor", "hauler", "bruiser", "bus", "monster", "crusher", "titan", "skyking", "voltbike", "supercar", "flame", "comet", "plane", "space", "ghost", "phantom", "drag", "nebula", "cloud"]
 
 ## gravity in px/s^2 (100 px = 1 m); friction is the ground's surface friction.
 const BASE_STAGES := {
@@ -324,6 +371,19 @@ static var STAGES: Dictionary = _merge(BASE_STAGES, CatalogGen.stages()["stages"
 static var STAGE_ORDER: Array[String] = _stage_order()
 static var CHALLENGES: Dictionary = _merge(BASE_CHALLENGES, CatalogGen.challenges(CatalogGen.stages()["stages"])["challenges"])
 static var CHALLENGE_ORDER: Array[String] = _concat(BASE_CHALLENGE_ORDER, CatalogGen.challenges(CatalogGen.stages()["stages"])["order"])
+
+
+## The base challenges plus the generated level challenges up to `level`, in display order
+## (id -> data). Level challenges appear three at a time as the player levels up, forever.
+static func challenges_up_to(level: int) -> Dictionary:
+	var out := {}
+	for id: String in CHALLENGE_ORDER:
+		out[id] = CHALLENGES[id]
+	for l in range(2, mini(level, 500) + 1):
+		var gen := CatalogGen.level_challenges(l)
+		for id: String in gen["order"]:
+			out[id] = gen["challenges"][id]
+	return out
 
 
 static func _merge(a: Dictionary, b: Dictionary) -> Dictionary:

@@ -34,6 +34,31 @@ static func beacon(hz: float = 330.0, blips: int = 1) -> AudioStreamWAV:
 	return _stream(data, samples)
 
 
+## One short tick (not looped). shape 0 sine, 1 hollow (odd harmonics), 2 click, 3 thud, 4 two-tone.
+static func tick(hz: float, shape: int = 0) -> AudioStreamWAV:
+	var samples := int(RATE * 0.09)
+	var data := PackedByteArray()
+	data.resize(samples * 2)
+	for i in samples:
+		var t := float(i) / RATE
+		var env := exp(-t * (38.0 if shape != 3 else 24.0)) * minf(t * 900.0, 1.0)
+		var f := hz * (1.0 + (0.6 * exp(-t * 60.0) if shape == 3 else 0.0))
+		var s := sin(TAU * f * t)
+		match shape:
+			1:
+				s = s * 0.7 + sin(TAU * f * 3.0 * t) * 0.25 + sin(TAU * f * 5.0 * t) * 0.12
+			2:
+				s = signf(s) * 0.45 + s * 0.4
+			4:
+				s = s * 0.6 + sin(TAU * f * 1.5 * t) * 0.45
+		data.encode_s16(i * 2, int(clampf(s * env, -1.0, 1.0) * 30000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = RATE
+	stream.data = data
+	return stream
+
+
 ## Higher, brighter blip for bonuses.
 static func chime() -> AudioStreamWAV:
 	var samples := RATE

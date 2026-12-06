@@ -59,6 +59,7 @@ var _upgrades := {}
 var _autos := {}
 var _challenges := {}
 var _best := {}
+var _odometer := {}
 var _runs := 0
 var _total_distance := 0.0
 var _total_coins := 0
@@ -117,10 +118,11 @@ func challenge_done(challenge_id: String) -> bool:
 ## stage, distance, coins, bonuses, tricks and near_misses. Returns one sentence per completed challenge.
 func complete_challenges(stats: Dictionary) -> Array[String]:
 	var notes: Array[String] = []
-	for id: String in Catalog.CHALLENGE_ORDER:
+	var open := Catalog.challenges_up_to(level())
+	for id: String in open:
 		if challenge_done(id):
 			continue
-		var data: Dictionary = Catalog.CHALLENGES[id]
+		var data: Dictionary = open[id]
 		if data.has("stage") and data["stage"] != stats.get("stage", ""):
 			continue
 		if float(stats.get(data["metric"], 0)) < float(data["target"]):
@@ -278,8 +280,14 @@ func record_run(stage_id: String, vehicle_id: String, distance_m: float, coins_e
 	_runs += 1
 	_total_distance += distance
 	_total_coins += maxi(coins_earned, 0)
+	_odometer[vehicle_id] = float(_odometer.get(vehicle_id, 0.0)) + distance
 	_commit(false)
 	return is_new_best
+
+
+## Lifetime meters driven with one car (its odometer).
+func odometer_for(vehicle_id: String) -> float:
+	return float(_odometer.get(vehicle_id, 0.0))
 
 
 ## Wipes coins, vehicles, stages, upgrades, bests and stats. Settings are kept.
@@ -324,6 +332,8 @@ func save_game() -> bool:
 	_write_owned(file)
 	_write_upgrades(file)
 	_write_best(file)
+	for vehicle_id: String in _odometer:
+		file.set_value("odometer", vehicle_id, snappedf(float(_odometer[vehicle_id]), 0.1))
 	file.set_value("stats", "runs", _runs)
 	file.set_value("stats", "total_distance", _total_distance)
 	file.set_value("stats", "total_coins", _total_coins)
@@ -384,6 +394,7 @@ func _reset_progress_state() -> void:
 	_autos = {}
 	_challenges = {}
 	_best = {}
+	_odometer = {}
 	_runs = 0
 	_total_distance = 0.0
 	_total_coins = 0
@@ -424,6 +435,15 @@ func _read_progress(file: ConfigFile) -> void:
 		_autos[id] = true
 	for id in _valid_ids(file.get_value("owned", "challenges", []), Catalog.CHALLENGES):
 		_challenges[id] = true
+	var saved_challenges: Variant = file.get_value("owned", "challenges", [])
+	if saved_challenges is Array:
+		for id: Variant in saved_challenges:
+			if CatalogGen.is_level_challenge(str(id)):
+				_challenges[str(id)] = true
+	for vehicle_id: String in Catalog.VEHICLES:
+		var meters := _to_float(file.get_value("odometer", vehicle_id, 0.0))
+		if meters > 0.0:
+			_odometer[vehicle_id] = meters
 	_read_best(file)
 	_runs = maxi(_to_int(file.get_value("stats", "runs", 0)), 0)
 	_total_distance = maxf(_to_float(file.get_value("stats", "total_distance", 0.0)), 0.0)

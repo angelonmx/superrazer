@@ -53,6 +53,8 @@ var max_spin := 60.0
 var reaction := 0.12
 ## Rotation speed gain in the air from the pedals, in rad/s^2.
 var air_accel := 6.0
+## Wing lift in the air: an upward force of air_lift * forward speed while airborne (0 = none).
+var air_lift := 0.0
 
 ## Extra grip from tyre compound, added to the tyre upgrade (0 = ordinary tyres).
 var base_grip := 0.0

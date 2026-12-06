@@ -67,7 +67,7 @@ func _build_voice(column: VBoxContainer) -> void:
 	_voice_button.name = "Voice"
 	_voice_button.pressed.connect(_on_voice_pressed)
 	column.add_child(_voice_button)
-	column.add_child(_slider("Speech speed", 50, 300, 10, ScreenReader.rate * 100.0, func(v: float) -> void: _set_number("rate", v / 100.0)))
+	column.add_child(_slider("Speech speed", 50, 1000, 25, ScreenReader.rate * 100.0, func(v: float) -> void: _set_number("rate", v / 100.0)))
 	column.add_child(_slider("Pitch", 50, 150, 10, ScreenReader.pitch * 100.0, func(v: float) -> void: _set_number("pitch", v / 100.0)))
 	column.add_child(_slider("Voice volume", 10, 100, 10, ScreenReader.volume, func(v: float) -> void: _set_number("volume", int(v))))
 	var test := UiButton.create("TEST VOICE", UiButton.Kind.PRIMARY, UiKit.BUTTON_HEIGHT, 30)
@@ -101,18 +101,11 @@ func _set_number(property: String, value: Variant) -> void:
 
 
 func _on_engine_pressed() -> void:
-	ScreenReader.cycle_engine()
-	_engine_button.text = Loc.t("Speech engine: %s") % ScreenReader.engine_name()
-	ScreenReader.speak(_engine_button.text)
-	await get_tree().create_timer(1.2).timeout
-	if is_instance_valid(_voice_button):
-		_voice_button.text = Loc.t("Voice: %s") % ScreenReader.voice_name()
-		ScreenReader.speak(ScreenReader.SAMPLE_TEXT)
+	go("reader_engines")
 
 
 func _on_voice_pressed() -> void:
-	ScreenReader.cycle_voice()
-	_voice_button.text = Loc.t("Voice: %s") % ScreenReader.voice_name()
+	go("reader_voices")
 
 
 func _on_reader_changed() -> void:

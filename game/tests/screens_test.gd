@@ -25,7 +25,7 @@ func _ready() -> void:
 	Loc.language = "en"
 	GameState.reset_progress()
 	GameState.add_coins(3000)
-	for id in ["main", "garage", "vehicle", "workshop", "shop", "stages", "settings", "settings_general", "settings_audio", "music_volumes", "tips", "about", "reader"]:
+	for id in ["main", "garage", "vehicle", "workshop", "shop", "stages", "settings", "settings_general", "settings_audio", "music_volumes", "tips", "about", "reader", "reader_engines", "reader_voices"]:
 		var root := MenuRoot.new()
 		add_child(root)
 		await get_tree().process_frame
@@ -47,6 +47,31 @@ func _ready() -> void:
 	(shop._items["car:pickup"] as Button).pressed.emit()
 	_check(GameState.owns_vehicle("pickup"), "car can be bought in the shop")
 	shop.queue_free()
+	# The shop only lists cars you can buy: level-locked, prize and owned cars are hidden.
+	var shop2 := ShopScreen.new()
+	add_child(shop2)
+	await get_tree().process_frame
+	_check(not shop2._items.has("car:comet"), "level-locked cars are hidden from the shop")
+	_check(not shop2._items.has("car:hauler"), "prize cars are hidden from the shop")
+	_check(not shop2._items.has("car:pickup"), "owned cars are hidden from the shop")
+	_check(shop2._items.has("car:zip"), "buyable cars are still listed")
+	shop2.queue_free()
+	# Odometer: every car counts its own kilometers, saved to disk.
+	GameState.record_run("meadow", "hatchback", 2500.0, 10)
+	_check(GameState.odometer_for("hatchback") >= 2500.0, "the odometer tracks a car's distance")
+	_check(GameState.level() >= 4, "2500 meters of driving reaches level 4")
+	GameState.save_game()
+	GameState.load_game()
+	_check(GameState.odometer_for("hatchback") >= 2500.0, "the odometer survives a save")
+	# Endless level challenges complete, pay and persist.
+	var coins_before: int = GameState.coins
+	GameState.complete_challenges({"stage": "meadow", "distance": 100000.0, "coins": 999999, "bonuses": 99, "tricks": 99, "near_misses": 99})
+	_check(GameState.challenge_done("lc_2_0"), "a level challenge completes")
+	_check(GameState.coins >= coins_before + 5000, "the first level challenge pays 5000 coins")
+	_check(GameState.challenge_done("first_km"), "base challenges still complete")
+	GameState.save_game()
+	GameState.load_game()
+	_check(GameState.challenge_done("lc_2_0"), "level challenge progress survives a save")
 	GameState.add_coins(1000)
 	var workshop := WorkshopScreen.new()
 	add_child(workshop)
@@ -123,7 +148,19 @@ func _ready() -> void:
 	GameState.reset_progress()
 	_check(GameState.coins == 0, "reset cleared coins")
 	_check(Backup.restore(text) and GameState.coins == coins_now, "backup restores progress")
-	_check(Backup.parse("not json").is_empty(), "bad backup rejected")
+	_check(Backup.parse("not json".to_utf8_buffer()).is_empty(), "bad backup rejected")
+	_check(text.slice(0, 6).get_string_from_utf8() == "SRPBK1", "backup has the srpbk header")
+	_check(text.get_string_from_utf8().find("coins") == -1, "backup is not readable text")
+	var tampered := text.duplicate()
+	tampered[tampered.size() / 2] = int(tampered[tampered.size() / 2]) ^ 1
+	_check(Backup.parse(tampered).is_empty(), "an edited backup is rejected")
+	var cut := text.slice(0, text.size() - 5)
+	_check(Backup.parse(cut).is_empty(), "a truncated backup is rejected")
+	var tag_changed := text.duplicate()
+	tag_changed[tag_changed.size() - 1] = int(tag_changed[tag_changed.size() - 1]) ^ 1
+	_check(Backup.parse(tag_changed).is_empty(), "a changed tag is rejected")
+	GameState.reset_progress()
+	_check(Backup.restore(text) and GameState.coins == coins_now, "the untouched backup still restores")
 	ScreenMusic.set_volume("race", 0.4)
 	_check(absf(ScreenMusic.volume_of("race") - 0.4) < 0.001, "music volume saved")
 	ScreenMusic.set_volume("race", 1.0)

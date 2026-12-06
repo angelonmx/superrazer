@@ -102,7 +102,7 @@ func load_settings() -> void:
 	engine_id = str(cfg.get_value("voice", "engine", ""))
 	var saved: Variant = cfg.get_value("voice", "ids", {})
 	voice_ids = saved if saved is Dictionary else {}
-	rate = clampf(float(cfg.get_value("voice", "rate", 1.0)), 0.5, 3.0)
+	rate = clampf(float(cfg.get_value("voice", "rate", 1.0)), 0.5, 10.0)
 	pitch = clampf(float(cfg.get_value("voice", "pitch", 1.0)), 0.5, 1.5)
 	volume = clampi(int(cfg.get_value("voice", "volume", 100)), 10, 100)
 	music_volume = clampf(float(cfg.get_value("audio", "music_volume", 1.0)), 0.0, 1.0)
@@ -242,8 +242,33 @@ func _voice_matches(voice: Dictionary) -> bool:
 	return code.begins_with("en")
 
 
+## Every voice the engine offers, the ones for the current language first.
+func all_voices() -> Array:
+	var all: Array = _bridge_voices() if _bridge_active() else DisplayServer.tts_get_voices()
+	var first: Array = []
+	var rest: Array = []
+	for voice: Dictionary in all:
+		if _voice_matches(voice):
+			first.append(voice)
+		else:
+			rest.append(voice)
+	return first + rest
+
+
+func set_engine(id: String) -> void:
+	engine_id = id
+	if _bridge != null:
+		_bridge.start(engine_id)
+	save_settings()
+
+
+func set_voice(id: String) -> void:
+	voice_ids[Loc.language] = id
+	save_settings()
+
+
 func voice_name() -> String:
-	for voice: Dictionary in voices():
+	for voice: Dictionary in all_voices():
 		if voice.get("id", "") == _pick_voice():
 			return str(voice.get("name", "Default"))
 	return "Default"
@@ -264,6 +289,11 @@ func cycle_voice() -> void:
 
 
 func _pick_voice() -> String:
+	var saved_id := str(voice_ids.get(Loc.language, ""))
+	if saved_id != "":
+		for voice: Dictionary in all_voices():
+			if voice.get("id", "") == saved_id:
+				return saved_id
 	var list := voices()
 	if list.is_empty():
 		return ""
@@ -454,10 +484,7 @@ func move(step: int) -> void:
 	var index := items.find(_focus)
 	if index == -1:
 		index = -1 if step > 0 else items.size()
-	var next := index + step
-	if next < 0 or next >= items.size():
-		speak("End of screen." if step > 0 else "Start of screen.", true)
-		return
+	var next := posmod(index + step, items.size())
 	earcon(&"earcon_flip")
 	focus_item(items[next])
 
@@ -612,6 +639,9 @@ func _finish_gesture(start: Vector2, end: Vector2) -> void:
 		if not _gesture_moved and elapsed < MULTI_TAP_TIME:
 			_on_three_finger_tap()
 		return
+	if _gesture_max == 2 and _gesture_moved and (end - start).length() >= SWIPE_MIN:
+		_scroll_screen(end - start)
+		return
 	if not enabled:
 		return
 	if _gesture_max == 2:
@@ -623,6 +653,39 @@ func _finish_gesture(start: Vector2, end: Vector2) -> void:
 		_on_tap(end)
 	elif delta.length() >= SWIPE_MIN:
 		_on_swipe(delta)
+
+
+## Two fingers moving up scroll the current screen down, moving down scroll it up.
+func _scroll_screen(delta: Vector2) -> void:
+	if absf(delta.y) < absf(delta.x):
+		return
+	var scope := _scope()
+	if scope == null:
+		return
+	var box := _find_scroll(scope)
+	if box == null:
+		return
+	var page := box.size.y * 0.7
+	var before := box.scroll_vertical
+	box.scroll_vertical = maxi(0, int(box.scroll_vertical + (page if delta.y < 0.0 else -page)))
+	if box.scroll_vertical != before:
+		earcon(&"earcon_flip", 0.8)
+		if enabled:
+			speak(Loc.t("Scrolled down") if delta.y < 0.0 else Loc.t("Scrolled up"), true)
+	elif enabled:
+		speak(Loc.t("End of list") if delta.y < 0.0 else Loc.t("Top of list"), true)
+
+
+func _find_scroll(node: Node) -> ScrollContainer:
+	if node is ScrollContainer and (node as CanvasItem).is_visible_in_tree():
+		var box := node as ScrollContainer
+		if box.get_v_scroll_bar().max_value > box.size.y + 1.0:
+			return box
+	for child in node.get_children():
+		var found := _find_scroll(child)
+		if found != null:
+			return found
+	return null
 
 
 func _on_three_finger_tap() -> void:

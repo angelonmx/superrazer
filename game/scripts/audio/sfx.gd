@@ -22,7 +22,7 @@ const LEVEL_DB := {
 	&"coin": -5.0, &"fuel": -3.0, &"thud_soft": -2.0, &"thud_hard": 0.0, &"crash": 0.0,
 	&"trick": -4.0, &"ui_click": -8.0, &"ui_purchase": -3.0, &"out_of_fuel": -2.0,
 	&"earcon_flip": -6.0, &"earcon_explore": -12.0, &"earcon_activate": -5.0, &"earcon_screen": -6.0, &"earcon_slider": -6.0,
-	&"pop": -4.0, &"backfire": -2.0, &"turbo_bang": -1.0, &"brake_squeal": -12.0,
+	&"pop": -4.0, &"backfire": -2.0, &"turbo_bang": -1.0, &"brake_squeal": -12.0, &"shift": -4.0,
 }
 
 static var _pool: Pool
@@ -47,7 +47,7 @@ static func play(id: StringName, volume_db: float = 0.0, pitch: float = 1.0) -> 
 	var pool := _ensure_pool()
 	if not pool.is_inside_tree():
 		return
-	var stream: AudioStreamWAV = SfxBank.streams().get(id)
+	var stream: AudioStream = SfxBank.streams().get(id)
 	if stream == null:
 		push_error("Sfx: unknown sound '%s'" % id)
 		return
@@ -102,6 +102,11 @@ static func play_turbo_bang() -> void:
 	play(&"turbo_bang")
 
 
+## Real gearbox clunk for a manual shift.
+static func play_shift() -> void:
+	play(&"shift", 0.0, randf_range(0.95, 1.05))
+
+
 ## `speed01` is 0..1; the squeal is louder and higher the faster the car was going.
 static func play_brake(speed01: float) -> void:
 	play(&"brake_squeal", linear_to_db(clampf(speed01, 0.05, 1.0)), 0.9 + speed01 * 0.3 + randf_range(-0.04, 0.04))
@@ -139,7 +144,7 @@ class Pool extends Node:
 		SfxBank.clear()
 
 	## Uses a free player; when all are busy the longest-running one is cut off.
-	func play_stream(stream: AudioStreamWAV, volume_db: float, pitch: float) -> void:
+	func play_stream(stream: AudioStream, volume_db: float, pitch: float) -> void:
 		var player := _free_player()
 		player.stream = stream
 		player.volume_db = volume_db

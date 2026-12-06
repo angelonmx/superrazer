@@ -7,7 +7,7 @@ func _ready() -> void:
 	var level := UiKit.label(Loc.t("Level %d. Drive further to level up and unlock cars in the shop.") % GameState.level(), 26, UiKit.CREAM_DIM)
 	level.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(level)
-	for id: String in Catalog.CHALLENGE_ORDER:
+	for id: String in Catalog.challenges_up_to(GameState.level()):
 		var button := _row_button(_text(id), UiButton.Kind.GHOST if GameState.challenge_done(id) else UiButton.Kind.SECONDARY)
 		button.name = "Challenge_" + id
 		button.pressed.connect(func() -> void: ScreenReader.speak(_text(id)))
@@ -15,13 +15,13 @@ func _ready() -> void:
 
 
 func _reward_text(id: String) -> String:
-	var reward: Dictionary = Catalog.CHALLENGES[id]["reward"]
+	var reward: Dictionary = Catalog.challenges_up_to(GameState.level())[id]["reward"]
 	if reward.has("coins"):
 		return Loc.t("%d coins") % int(reward["coins"])
 	return Loc.t(Catalog.VEHICLES[str(reward["car"])]["name"])
 
 
 func _text(id: String) -> String:
-	var data: Dictionary = Catalog.CHALLENGES[id]
+	var data: Dictionary = Catalog.challenges_up_to(GameState.level())[id]
 	var state := Loc.t("done") if GameState.challenge_done(id) else Loc.t("open")
 	return Loc.t("%s, %s Reward: %s. %s") % [Loc.t(data["name"]), Loc.t(data["text"]), _reward_text(id), state]

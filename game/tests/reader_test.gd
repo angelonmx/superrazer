@@ -77,6 +77,20 @@ func _run() -> void:
 		about_text.append(ScreenReader.describe(item))
 	_check(about_text.any(func(t: String) -> bool: return t.contains("Angelonmx")), "about screen credits Angelonmx")
 	about.queue_free()
+	# v0.10: circular navigation, never "end of screen"
+	var home2 := HomeScreen.new()
+	_show(home2)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var items := ScreenReader.collect(home2)
+	_check(items.size() > 2, "home has several items")
+	ScreenReader.focus_item(items[items.size() - 1])
+	ScreenReader.move(1)
+	_check(ScreenReader._focus == items[0], "swiping past the last item wraps to the first")
+	ScreenReader.move(-1)
+	_check(ScreenReader._focus == items[items.size() - 1], "swiping before the first item wraps back to the last")
+	ScreenReader._focus = null
+	home2.queue_free()
 
 
 func _touch(index: int, pressed: bool, pos: Vector2) -> void:

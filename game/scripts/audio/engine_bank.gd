@@ -32,7 +32,7 @@ const SEED := 7919
 ## Recorded loops (CC0, see NOTICE). The six files rise in pitch; each car uses four of them
 ## (its engine set). Their rpm stops are their fundamentals scaled so the lowest is idle, and the
 ## redline is lower than the synthetic one so a recording is never stretched into a squeak.
-const FUNDAMENTALS := {0: 42.8, 1: 60.0, 2: 64.46, 3: 69.8, 4: 72.92, 5: 76.24}
+const FUNDAMENTALS := {0: 42.8, 1: 60.0, 2: 64.46, 3: 69.8, 4: 72.92, 5: 76.24, 6: 120.0}
 const SETS := {
 	"a": [0, 1, 3, 5], "b": [0, 2, 4, 5], "c": [1, 2, 3, 4], "d": [0, 1, 2, 4], "e": [0, 3, 4, 5],
 	"f": [1, 2, 4, 5], "g": [0, 2, 3, 5], "h": [1, 3, 4, 5], "i": [0, 1, 3, 4], "j": [2, 3, 4, 5], "k": [0, 2, 3, 4], "l": [1, 2, 3, 5],
@@ -51,6 +51,8 @@ const SETS := {
 	"s12": [1, 2, 4, 5],
 	"s13": [1, 3, 4, 5],
 	"s14": [2, 3, 4, 5],
+	# Electric motor hum (space cars): one seamless recorded loop at every stop.
+	"ev0": [6, 6, 6, 6], "ev1": [6, 6, 6, 6], "ev2": [6, 6, 6, 6],
 }
 const RECORDED_REDLINE_RPM := 3300.0
 

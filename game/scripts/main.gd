@@ -16,6 +16,7 @@ const SUPER_BONUS_COINS := 100
 ## Bonus pickups by kind; repeats set how often each turns up. 3 in 8 are bad.
 const BONUS_TABLE := [0, 0, 0, 1, 1, 2, 2, 3, 4, 5]
 const BOOST_SECONDS := 6.0
+const TANK_LITRES := 40.0
 const SLOW_SECONDS := 6.0
 const SWIPE_PIXELS := 150.0
 const LANE_SWIPE_PIXELS := 50.0
@@ -45,6 +46,8 @@ var _bonuses := 0
 var _tricks := 0
 var _near_misses := 0
 var _boost_left := 0.0
+var _two_start := 0.0
+var _two_moved := false
 var _prev_gas := false
 var _brake_snd := 0.0
 var _pop_cool := 0.0
@@ -151,12 +154,21 @@ func _input(event: InputEvent) -> void:
 		else:
 			_cur_pos.erase(event.index)
 		# Every finger change restarts the gesture from where the fingers are now.
+		var before := _start_pos.size()
+		var now_s := Time.get_ticks_msec() / 1000.0
+		if event.pressed and _cur_pos.size() == 2:
+			_two_start = now_s
+			_two_moved = false
+		elif not event.pressed and before == 2 and _cur_pos.size() == 1 and not _two_moved and not _gesture_done and now_s - _two_start < 0.35:
+			_speak_status()
 		_start_pos = _cur_pos.duplicate()
 		_lane_timer = 0.0
 		if _start_pos.is_empty():
 			_gesture_done = false
 	elif event is InputEventScreenDrag:
 		_cur_pos[event.index] = event.position
+		if _start_pos.has(event.index) and (_start_pos[event.index] as Vector2).distance_to(event.position) > 40.0:
+			_two_moved = true
 		_check_swipes()
 
 
@@ -235,6 +247,17 @@ func _tick_finger(delta: float) -> void:
 		_lane_timer = 0.0
 
 
+## Two-finger tap: speaks speed, gear and fuel.
+func _speak_status() -> void:
+	if not _running:
+		return
+	var kmh := int(roundf(_car.chassis.linear_velocity.length() / 100.0 * 3.6))
+	var tank := TANK_LITRES * Catalog.upgrade_effect("fuel", GameState.upgrade_level(GameState.selected_vehicle, "fuel"))
+	var percent := int(roundf(_fuel * 100.0))
+	var litres := int(roundf(_fuel * tank))
+	ScreenReader.speak(Loc.t("%d kilometers per hour, gear %d, fuel %d percent, %d liters") % [kmh, _car.gearbox.gear, percent, litres], true)
+
+
 func _shift(up: bool) -> void:
 	var box := _car.gearbox
 	if box.automatic or _car.autopilot:
@@ -242,8 +265,8 @@ func _shift(up: bool) -> void:
 		return
 	var ok := box.shift_up() if up else box.shift_down()
 	if ok:
-		Sfx.play_trick(0)
-		_say("Gear %d" % box.gear)
+		Sfx.play_shift()
+		_say(Loc.t("Gear %d") % box.gear)
 	else:
 		Sfx.play_out_of_fuel()
 		_say("Top gear" if up else "First gear")

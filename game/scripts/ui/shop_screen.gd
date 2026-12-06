@@ -14,6 +14,9 @@ func _ready() -> void:
 	for id: String in Catalog.PERK_ORDER:
 		_add_item("perk:" + id)
 	for id: String in Catalog.VEHICLE_ORDER:
+		# The shop only lists cars you can buy: not owned, not a challenge prize, level met.
+		if GameState.owns_vehicle(id) or GameState.is_reward_car(id) or GameState.required_level(id) > GameState.level():
+			continue
 		_add_item("car:" + id)
 	_refresh()
 

@@ -5,6 +5,12 @@ It has its own built-in screen reader (speech and touch gestures, off by default
 gameplay, finger-drive controls, vehicles that unlock by level and challenges, and deep
 per-vehicle tuning.
 
+Content: dozens of vehicles (cars, motorbikes, buses, tractors, dragsters, planes that glide, and
+electric space cars) with no level cap - the dearest unlock at level 200 and cost over 10 million
+coins - plus many stages, endless level challenges with growing coin rewards, per-car odometers,
+spatial traffic and obstacle sounds, real recorded weather and engine audio (see NOTICE), and
+encrypted .srpbk backups.
+
 A redesign of the open-source game Hill Game, by Angelonmx. Built with Godot 4.7 and GDScript.
 Package: `com.angelonmx.superrazer`
 

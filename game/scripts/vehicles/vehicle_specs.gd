@@ -26,5 +26,17 @@ static func _base(vehicle_id: String) -> VehicleSpec:
 			return SupercarSpec.new()
 		"hatchback":
 			return HatchbackSpec.new()
+		"motorcycle":
+			return BikeSpec.new()
+		"spacecar":
+			return SpacecarSpec.new()
+		"aeroplane":
+			return PlaneSpec.new()
+		"bus":
+			return BusSpec.new()
+		"tractor":
+			return TractorSpec.new()
+		"dragster":
+			return DragsterSpec.new()
 	push_error("Unknown vehicle id '%s', using the hatchback" % vehicle_id)
 	return HatchbackSpec.new()

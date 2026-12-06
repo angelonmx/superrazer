@@ -90,7 +90,7 @@ func _test_sfx_bank() -> void:
 	var t_all := Time.get_ticks_usec()
 	for id in SfxBank.IDS:
 		var t0 := Time.get_ticks_usec()
-		_report("sfx_%s" % id, SfxBank.build(id), (Time.get_ticks_usec() - t0) / 1000.0, false)
+		_report("sfx_%s" % id, AudioSynth.to_stream(SfxBank.build_samples(id)), (Time.get_ticks_usec() - t0) / 1000.0, false)
 	print("sfx total: %.1f ms" % ((Time.get_ticks_usec() - t_all) / 1000.0))
 
 

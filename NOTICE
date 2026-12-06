@@ -58,3 +58,32 @@ The files were converted to mono 44.1 kHz WAV and, where needed, given a short c
 Each car's own engine uses a different set of the six domasx2 loops (see EngineBank.SETS) at its own pitch.
 
 Screen reader earcons (flip, explore, activate, screen, slider) are generated in code by game/scripts/audio/sfx_bank.gd. They use no third-party audio.
+
+New recorded audio (v0.10), all CC0 1.0 (public domain) unless noted, converted to mono 22.05 kHz Ogg Vorbis and trimmed:
+
+Ambience and weather loops (game/audio/ambience/):
+- amb_0.ogg: "Forest Ambience" by tinyworlds, https://opengameart.org/content/forest-ambience (CC0)
+- amb_1.ogg and evt_1.ogg: "Winter Wind" by wipics, https://opengameart.org/content/winter-wind (CC0)
+- amb_2.ogg: "Winter Wind" by wipics, low-pass filtered, same source (CC0)
+- amb_3.ogg: "space station hum 01 seamless" from "Some sounds" by ziph, https://opengameart.org/content/some-sounds-0 (CC0)
+- amb_4.ogg: "Low Rumbling" by musheran, https://opengameart.org/content/low-rumbling (CC0)
+- evt_0.ogg: "Rain in the Gutter Loop" by ogrebane, https://opengameart.org/content/rain-gutter-loop (CC0)
+- evt_2.ogg and gust: "wind whoosh loop" by sketchman3, https://opengameart.org/content/wind-whoosh-loop (CC0)
+- evt_3.ogg: "fire seamless" from "Some sounds" by ziph, https://opengameart.org/content/some-sounds-0 (CC0)
+- evt_4.ogg: a segment of "rumbling17.wav" from "Rumbling Sound Effects" by bretbernhoft, https://opengameart.org/content/rumbling-sound-effects (CC0)
+
+One-shot effects (game/audio/fx/):
+- thunder.ogg: a thunder clap from "Rain + Long Thunder" by wuxiascrub, https://opengameart.org/content/rain-long-thunder (CC0)
+- quake.ogg: "shake.flac" from "Earthquake and Open sesame" by mieki256, https://opengameart.org/content/earthquake-and-open-sesame (CC0)
+- meteor.ogg: "explosion.ogg" from "100 CC0 SFX" by rubberduck, https://opengameart.org/content/100-cc0-sfx (CC0)
+- crash.ogg: "metal_04.ogg" from "100 CC0 SFX" by rubberduck, same source (CC0)
+- shift.ogg: "gear02.wav" from "Some sounds" by ziph, https://opengameart.org/content/some-sounds-0 (CC0)
+- brake_squeal.ogg: a segment of "skid-loop.wav" from "Car Tire Skid Squealing" by qubodup,
+  https://opengameart.org/content/car-tire-skid-squealing - CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+  Attribution: "Car Tire Skid Squealing" by qubodup, CC-BY 3.0.
+
+Electric engine loop (game/audio/engine/loop_6.wav): "odd electricity seamless" from "Some sounds" by
+ziph, https://opengameart.org/content/some-sounds-0 (CC0). Used for the space cars.
+
+Remaining generated sounds (coin, fuel, landing thuds, exhaust pops, backfire, turbo bang, obstacle ticks,
+earcons, animal calls) are still synthesized in code and use no third-party audio.

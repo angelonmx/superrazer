@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_test_stunt_flip_count()
 	_test_gearbox()
 	_test_content()
+	_test_v10()
 	print("TESTS %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -23,6 +24,44 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		_failures += 1
 		printerr("FAIL: " + message)
+
+
+func _test_v10() -> void:
+	# No level cap: cars reach level 200 and the dearest cost over 10 million coins.
+	_check(Catalog.level_for_distance(Catalog.distance_for_level(200)) == 200, "level 200 is reachable")
+	var top_price := 0
+	var top_level := 0
+	for id: String in Catalog.VEHICLE_ORDER:
+		top_price = maxi(top_price, int(Catalog.VEHICLES[id]["price"]))
+		top_level = maxi(top_level, int(Catalog.VEHICLES[id].get("min_level", 1)))
+	_check(top_price > 10000000, "a car costs over 10 million coins")
+	_check(top_level >= 200, "a car unlocks at level 200")
+	_check(Catalog.VEHICLES.size() >= 70, "many cars now, bikes and planes included")
+	# The new vehicle kinds all have working specs; planes glide.
+	for base: String in ["motorcycle", "spacecar", "aeroplane", "bus", "tractor", "dragster"]:
+		var spec := VehicleSpecs.make(base)
+		_check(spec.wheel_xs.size() >= 2 and spec.max_spin > 0.0, "%s has a valid spec" % base)
+	_check(VehicleSpecs.make("aeroplane").air_lift > 0.0, "planes glide on their wings")
+	_check(VehicleSpecs.make("hatchback").air_lift == 0.0, "ordinary cars do not glide")
+	# Endless level challenges: three per level from level 2, deterministic, growing rewards.
+	var first := CatalogGen.level_challenges(2)
+	_check(first["order"].size() == 3, "three challenges per level")
+	_check(int(first["challenges"]["lc_2_0"]["reward"]["coins"]) == 5000, "the first level challenge pays 5000 coins")
+	var again := CatalogGen.level_challenges(2)
+	_check(again["challenges"]["lc_2_1"]["reward"]["coins"] == first["challenges"]["lc_2_1"]["reward"]["coins"], "level challenges are deterministic")
+	_check(int(CatalogGen.level_challenges(50)["challenges"]["lc_50_0"]["reward"]["coins"]) > 10000, "later challenges pay far more")
+	_check(CatalogGen.is_level_challenge("lc_12_2"), "level challenge id recognised")
+	_check(not CatalogGen.is_level_challenge("first_km") and not CatalogGen.is_level_challenge("lc_x_1"), "plain ids are not level challenges")
+	var upto := Catalog.challenges_up_to(4)
+	_check(upto.has("first_km") and upto.has("lc_2_0") and upto.has("lc_4_2") and not upto.has("lc_5_0"), "challenges appear as you level up")
+	# Real recordings where we have them, synthesized fallbacks where we do not.
+	_check(SfxBank.build(&"crash") is AudioStreamOggVorbis, "crash uses a real recording")
+	_check(SfxBank.build(&"brake_squeal") is AudioStreamOggVorbis, "brakes use a real recording")
+	_check(SfxBank.build(&"shift") is AudioStreamOggVorbis, "gear shift uses a real recording")
+	_check(SfxBank.build(&"coin") is AudioStreamWAV, "coin stays synthesized")
+	_check(Weather._stream("amb_0") is AudioStreamOggVorbis, "meadow ambience is a real recording")
+	_check(Weather._stream("thunder") is AudioStreamOggVorbis, "thunder is a real recording")
+	_check(EngineBank.SETS.has("ev0") and EngineBank.FUNDAMENTALS.has(6), "electric engine set exists")
 
 
 func _test_v09() -> void:

@@ -8,7 +8,7 @@ const IDS: Array[StringName] = [
 	&"coin", &"fuel", &"thud_soft", &"thud_hard", &"crash",
 	&"trick", &"ui_click", &"ui_purchase", &"out_of_fuel",
 	&"earcon_flip", &"earcon_explore", &"earcon_activate", &"earcon_screen", &"earcon_slider",
-	&"pop", &"backfire", &"turbo_bang", &"brake_squeal",
+	&"pop", &"backfire", &"turbo_bang", &"brake_squeal", &"shift",
 ]
 
 static var _streams: Dictionary = {}
@@ -27,7 +27,14 @@ static func clear() -> void:
 	_streams.clear()
 
 
-static func build(id: StringName) -> AudioStreamWAV:
+## Some effects have a real recording under audio/fx (CC0 or CC-BY, see NOTICE); the
+## synthesised recipe stays as a fallback when the file is not there.
+static func build(id: StringName) -> AudioStream:
+	var path := "res://audio/fx/%s.ogg" % id
+	if ResourceLoader.exists(path):
+		var stream := load(path) as AudioStream
+		if stream != null:
+			return stream
 	return AudioSynth.to_stream(build_samples(id))
 
 
@@ -69,6 +76,8 @@ static func build_samples(id: StringName) -> PackedFloat32Array:
 			return _earcon_screen()
 		&"earcon_slider":
 			return _earcon_slider()
+		&"shift":
+			return _shift()
 	push_error("SfxBank: unknown sound '%s'" % id)
 	return AudioSynth.blank(0.05)
 
@@ -249,4 +258,15 @@ static func _brake_squeal() -> PackedFloat32Array:
 	AudioSynth.add_tone(buf, 0.0, 0.45, 2300.0, 1700.0, 0.45, 0.35, 0.3)
 	AudioSynth.add_tone(buf, 0.0, 0.45, 3100.0, 2300.0, 0.25, 0.3, 0.3)
 	AudioSynth.add_band_noise(buf, 0.0, 0.45, 2600.0, 1.2, 0.5, 0.3, 231)
+	return AudioSynth.finish(buf, SfxBank.PEAK)
+
+
+## A manual gearbox clunk (fallback for the recorded one in audio/fx/shift.ogg).
+static func _shift() -> PackedFloat32Array:
+	var buf := AudioSynth.blank(0.3)
+	AudioSynth.add_tone(buf, 0.0, 0.09, 240.0, 120.0, 0.9, 0.02, 0.02)
+	AudioSynth.add_band_noise(buf, 0.0, 0.06, 900.0, 0.8, 0.7, 0.012, 241)
+	AudioSynth.add_tone(buf, 0.09, 0.12, 170.0, 90.0, 0.7, 0.03, 0.03)
+	AudioSynth.add_band_noise(buf, 0.09, 0.08, 500.0, 0.8, 0.5, 0.02, 242)
+	AudioSynth.soft_clip(buf, 1.5)
 	return AudioSynth.finish(buf, SfxBank.PEAK)

@@ -240,10 +240,26 @@ func _cleanup_animals() -> void:
 			_active_animals.remove_at(i)
 
 
-static func _stream(id: String) -> AudioStreamWAV:
+## Real recordings (CC0, see NOTICE) live under audio/ambience and audio/fx; when a file is
+## missing the synthesised version from `_build` is used instead.
+static func _stream(id: String) -> AudioStream:
 	if not _streams.has(id):
-		_streams[id] = _build(id)
+		_streams[id] = _recorded(id)
+		if _streams[id] == null:
+			_streams[id] = _build(id)
 	return _streams[id]
+
+
+static func _recorded(id: String) -> AudioStream:
+	var looping := id.begins_with("amb_") or id.begins_with("evt_")
+	var path := ("res://audio/ambience/%s.ogg" if looping else "res://audio/fx/%s.ogg") % id
+	if not ResourceLoader.exists(path):
+		return null
+	var stream := (load(path) as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
+	if stream == null:
+		return null
+	stream.loop = looping
+	return stream
 
 
 static func _looped(buf: PackedFloat32Array) -> AudioStreamWAV:

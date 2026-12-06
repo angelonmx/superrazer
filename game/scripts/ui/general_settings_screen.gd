@@ -58,7 +58,7 @@ func _dialogs_available() -> bool:
 
 func _export_backup() -> void:
 	if _dialogs_available():
-		DisplayServer.file_dialog_show(Loc.t("Save backup"), "", Backup.FILE_NAME, false, DisplayServer.FILE_DIALOG_MODE_SAVE_FILE, PackedStringArray(["*.json"]), _on_export_chosen)
+		DisplayServer.file_dialog_show(Loc.t("Save backup"), "", Backup.FILE_NAME, false, DisplayServer.FILE_DIALOG_MODE_SAVE_FILE, PackedStringArray(["*.srpbk"]), _on_export_chosen)
 		return
 	# No system dialog: save into the Documents folder (and keep a private copy too).
 	var path := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join(Backup.FILE_NAME)
@@ -75,7 +75,7 @@ func _on_export_chosen(status: bool, paths: PackedStringArray, _filter: int) -> 
 
 func _import_backup() -> void:
 	if _dialogs_available():
-		DisplayServer.file_dialog_show(Loc.t("Choose a backup"), "", "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE, PackedStringArray(["*.json"]), _on_import_chosen)
+		DisplayServer.file_dialog_show(Loc.t("Choose a backup"), "", "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE, PackedStringArray(["*.srpbk"]), _on_import_chosen)
 		return
 	var path := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join(Backup.FILE_NAME)
 	_finish_import(path)
@@ -89,9 +89,9 @@ func _on_import_chosen(status: bool, paths: PackedStringArray, _filter: int) -> 
 
 
 func _finish_import(path: String) -> void:
-	var text := Backup.read_from(path)
-	if text.is_empty() or not Backup.restore(text):
-		_tell("That file is not a valid backup.")
+	var data := Backup.read_from(path)
+	if data.is_empty() or not Backup.restore(data):
+		_tell("That file is not a valid backup, or it has been changed. Nothing was restored.")
 		return
 	ScreenReader.speak(Loc.t("Backup restored."))
 	go("settings_general")
