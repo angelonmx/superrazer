@@ -91,7 +91,7 @@ jobs:
           mv build/superrazer-signed.apk build/superrazer.apk
           rm build/aligned.apk
       - name: Audio pack asset
-        run: cd game && zip -qr ../build/superrazer-audio.zip audio -x "*.import" && ls -la build
+        run: cd game && zip -qr ../build/superrazer-audio.zip audio -x "*.import" && cd .. && ls -la build
       - uses: actions/upload-artifact@v4
         with: { name: superrazer-apk, path: build/superrazer.apk }
       - name: Release
