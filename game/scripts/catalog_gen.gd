@@ -11,6 +11,37 @@ const CAR_NAMES: Array[String] = [
 	"Rocket", "Meteor", "Falcon", "Condor", "Sparrow", "Heron", "Drift", "Glide", "Soar", "Dash",
 	"Spark", "Volt", "Neon", "Pixel", "Echo", "Summit", "Crest", "Canyon", "Breeze", "Zephyr",
 ]
+## Spanish names for the generated content, aligned with CAR_NAMES, BASE_LABEL and STAGE_NAMES.
+const CAR_NAME_ES := {
+	"Pebble": "Guijo", "Gecko": "Gecko", "Otter": "Nutria", "Badger": "Tejón", "Hornet": "Avispón",
+	"Mantis": "Mantis", "Ember": "Brasa", "Quartz": "Cuarzo", "Cedar": "Cedro", "Maple": "Arce",
+	"Onyx": "Ónix", "Jade": "Jade", "Topaz": "Topacio", "Coral": "Coral", "Indigo": "Añil",
+	"Saffron": "Azafrán", "Cobalt": "Cobalto", "Amber": "Ámbar", "Ivory": "Marfil", "Slate": "Pizarra",
+	"Tempest": "Tempestad", "Monsoon": "Monzón", "Avalanche": "Alud", "Cyclone": "Ciclón", "Typhoon": "Tifón",
+	"Mirage": "Espejismo", "Umbra": "Sombra", "Nova": "Nova", "Pulsar": "Púlsar", "Quasar": "Cuásar",
+	"Zenith": "Cenit", "Arrow": "Flecha", "Bolt": "Rayo", "Flash": "Destello", "Blaze": "Llamarada",
+	"Frost": "Escarcha", "Orbit": "Órbita", "Astro": "Astro", "Lunar": "Lunar", "Solar": "Solar",
+	"Cosmo": "Cosmo", "Rocket": "Cohete", "Meteor": "Meteoro", "Falcon": "Halcón", "Condor": "Cóndor",
+	"Sparrow": "Gorrión", "Heron": "Garza", "Drift": "Derrape", "Glide": "Planeo", "Soar": "Vuelo",
+	"Dash": "Impulso", "Spark": "Chispa", "Volt": "Voltio", "Neon": "Neón", "Pixel": "Píxel",
+	"Echo": "Eco", "Summit": "Cumbre", "Crest": "Cresta", "Canyon": "Cañón", "Breeze": "Brisa", "Zephyr": "Céfiro",
+}
+const BASE_LABEL_ES := {"hatchback": "Hatch", "pickup": "Pickup", "supercar": "GT", "monster": "Camioneta",
+	"motorcycle": "Moto", "spacecar": "Estrella", "aeroplane": "Avioneta", "bus": "Autobús", "tractor": "Tractor", "dragster": "Bólido"}
+const STAGE_NAMES_ES: Array[String] = [
+	"Cresta de Pinos", "Valle de Abedules", "Hoya de Helechos", "Campos de Trébol", "Lomas Neblinosas",
+	"Cima de Robles", "Sendero de Sauces", "Paso de las Tierras Altas", "Páramo de Cardos", "Risco de Arce",
+	"Alturas de Cedro", "Camino de Dedaleras", "Laderas Soleadas", "Colina de Zarzas", "Valle del Eco",
+	"Loma Ventosa", "Camino de Musgo", "Pico del Halcón", "Arroyo de Plata", "Praderas Onduladas",
+	"Llanuras del Escorpión", "Corrida de la Meseta", "Mar de Arena", "Cuenca de Polvo", "Camino del Oasis",
+	"Acantilados Rojos", "Paso de los Cactus", "Cresta Tostada por el Sol", "Ruta del Camello", "Cauce Seco",
+	"Hoya de Escarcha", "Paso Polar", "Descenso de Ventisqueros", "Callejón de Carámbanos", "Tormenta Blanca",
+	"Camino de la Aurora", "Bahía de Hielo Azul", "Punta de los Pingüinos", "Lago Congelado", "Cresta Nevada",
+	"Llanuras Lunares", "Callejón de Cráteres", "Mar de Polvo", "Paso de las Estrellas", "Ruta del Cometa",
+	"Camino de la Base Lunar", "Pozo de Gravedad", "Cresta Orbital", "Corrida de Asteroides", "Valle del Eclipse",
+	"Campos de Ceniza", "Corrida de Magma", "Paso de Brasas", "Colina de Humo",
+]
+
 const BASES: Array[String] = ["hatchback", "pickup", "supercar", "monster", "motorcycle", "spacecar", "aeroplane", "bus", "tractor", "dragster"]
 const BASE_LABEL := {"hatchback": "Hatch", "pickup": "Pickup", "supercar": "GT", "monster": "Truck", "motorcycle": "Bike",
 	"spacecar": "Star", "aeroplane": "Plane", "bus": "Bus", "tractor": "Tractor", "dragster": "Drag"}
@@ -156,6 +187,21 @@ static var _spanish := {}
 static func spanish() -> Dictionary:
 	if _spanish.is_empty():
 		var es := {
+			"Bonus hunter": "Cazador de bonos",
+			"Desert crossing": "Travesía del desierto",
+			"Drive 1000 meters in one run.": "Maneja 1000 metros en una carrera.",
+			"Drive 1000 meters on Storm Ridge.": "Maneja 1000 metros en Cresta de Tormenta.",
+			"Drive 1500 meters in the Arctic.": "Maneja 1500 metros en el Ártico.",
+			"Drive 1500 meters in the Desert.": "Maneja 1500 metros en el Desierto.",
+			"Drive 2000 meters on the Moon.": "Maneja 2000 metros en la Luna.",
+			"Earn 1000 coins in one run.": "Gana 1000 monedas en una carrera.",
+			"First kilometer": "Primer kilómetro",
+			"Ice road": "Ruta de hielo",
+			"Marathon": "Maratón",
+			"Moon master": "Maestro lunar",
+			"Rich run": "Carrera millonaria",
+			"Storm survivor": "Sobreviviente de la tormenta",
+			"Trickster": "Rey de los trucos",
 			"A tuned compact. Light and quick.": "Un compacto modificado. Ligero y rápido.",
 			"A tough pickup with grip on rough ground.": "Una pickup resistente con agarre en terreno difícil.",
 			"A fast low car. Smooth roads suit it best.": "Un auto bajo y rápido. Le van mejor los caminos lisos.",
@@ -180,8 +226,16 @@ static func spanish() -> Dictionary:
 			var stage_name: String = (c["name"] as String).trim_suffix(" run")
 			es[c["name"]] = "Carrera: %s" % stage_name
 			es[c["text"]] = "Maneja %d metros en %s." % [int(c["target"]), stage_name]
+		for i in CAR_NAMES.size():
+			var base := BASES[i % BASES.size()]
+			var en_name := "%s %s" % [CAR_NAMES[i], BASE_LABEL[base]]
+			es[en_name] = "%s %s" % [BASE_LABEL_ES[base], CAR_NAME_ES[CAR_NAMES[i]]]
+		for base: String in BASE_LABEL:
+			es[BASE_LABEL[base]] = BASE_LABEL_ES[base]
+		for i in STAGE_NAMES.size():
+			es[STAGE_NAMES[i]] = STAGE_NAMES_ES[i]
 		# The level challenges are built from templates, so map both languages' templates.
-		for level in range(2, 61):
+		for level in range(2, 201):
 			var gen := level_challenges(level)["challenges"] as Dictionary
 			for id: String in gen:
 				var c: Dictionary = gen[id]

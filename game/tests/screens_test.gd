@@ -25,7 +25,7 @@ func _ready() -> void:
 	Loc.language = "en"
 	GameState.reset_progress()
 	GameState.add_coins(25000)
-	for id in ["main", "garage", "vehicle", "workshop", "shop", "stages", "settings", "settings_general", "settings_audio", "music_volumes", "tips", "about", "reader", "reader_engines", "reader_voices"]:
+	for id in ["main", "garage", "vehicle", "workshop", "shop", "stages", "settings", "settings_general", "settings_audio", "settings_updates", "music_volumes", "tips", "about", "reader", "reader_engines", "reader_voices", "challenge_cars"]:
 		var root := MenuRoot.new()
 		add_child(root)
 		await get_tree().process_frame
@@ -78,6 +78,30 @@ func _ready() -> void:
 	_check(shop3._items.has("car:apex_10"), "apex cars appear in the shop at their level")
 	_check(shop3._items.has("car:apex_" + str(GameState.level())), "apex cars up to the player's level")
 	_check(shop3.find_child("ChallengeCarsHeader", true, false) != null, "challenge cars have their own header")
+	# The main menu has a challenge-cars entry leading to its own screen.
+	var home := HomeScreen.new()
+	add_child(home)
+	await get_tree().process_frame
+	var challenge_nav := home.find_child("Challenge Cars", true, false)
+	_check(challenge_nav != null, "the main menu has a challenge cars entry")
+	home.queue_free()
+	var ccars := ChallengeCarsScreen.new()
+	add_child(ccars)
+	await get_tree().process_frame
+	_check(ccars.find_child("Car_hauler", true, false) != null, "challenge cars screen lists prize cars")
+	_check(ccars.find_child("Car_apex_10", true, false) != null, "challenge cars screen lists apex cars")
+	ccars.queue_free()
+	# Updates: the switch persists and the version compare works.
+	Updates.set_autocheck(false)
+	_check(not Updates.autocheck_enabled(), "update autocheck starts off")
+	var updates_screen := UpdatesScreen.new()
+	add_child(updates_screen)
+	await get_tree().process_frame
+	(updates_screen.find_child("Autocheck", true, false) as UiToggle).toggled.emit(true)
+	_check(Updates.autocheck_enabled(), "update autocheck switch persists")
+	Updates.set_autocheck(false)
+	_check(Updates.is_newer("v1.1.0") and not Updates.is_newer("v1.0.0") and not Updates.is_newer("v0.9.0"), "update version comparison")
+	updates_screen.queue_free()
 	var challenge_coins := GameState.coins
 	(shop3._items["car:hauler"] as Button).pressed.emit()
 	_check(not GameState.owns_vehicle("hauler") and GameState.coins == challenge_coins, "challenge cars cannot be bought")

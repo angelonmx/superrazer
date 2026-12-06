@@ -8,6 +8,7 @@ const DRIVE_HEIGHT := 152.0
 const NAV_HEIGHT := 104.0
 
 var _showcase: VehicleShowcase
+var _update_dialog: UpdateDialog
 
 
 func _ready() -> void:
@@ -16,6 +17,17 @@ func _ready() -> void:
 	columns.add_child(_build_left_column())
 	columns.add_child(_build_right_column())
 	_showcase.show_vehicle(GameState.selected_vehicle, true)
+	if Updates.autocheck_enabled():
+		var updates := Updates.new()
+		add_child(updates)
+		updates.checked.connect(_on_update_checked)
+		updates.check_now()
+
+
+func _on_update_checked(info: Dictionary) -> void:
+	if info.get("error", "") != "" or not info.get("has_update", false) or _update_dialog != null:
+		return
+	_update_dialog = UpdateDialog.show_update(self, str(info["tag"]), int(info["size_bytes"]), str(info["changelog"]), str(info["url"]))
 
 
 func _build_left_column() -> VBoxContainer:
@@ -45,7 +57,7 @@ func _build_drive_button() -> UiButton:
 
 func _build_nav_row() -> HBoxContainer:
 	var row := UiKit.hbox(14)
-	for entry: Array in [["GARAGE", "garage"], ["SHOP", "shop"], ["STAGES", "stages"], ["CHALLENGES", "challenges"], ["SETTINGS", "settings"]]:
+	for entry: Array in [["GARAGE", "garage"], ["SHOP", "shop"], ["STAGES", "stages"], ["CHALLENGES", "challenges"], ["CHALLENGE CARS", "challenge_cars"], ["SETTINGS", "settings"]]:
 		var button := UiButton.create(entry[0], UiButton.Kind.SECONDARY, NAV_HEIGHT, 20)
 		button.name = (entry[0] as String).capitalize()
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL

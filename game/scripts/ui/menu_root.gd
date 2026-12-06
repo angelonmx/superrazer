@@ -78,10 +78,14 @@ func _make_screen(screen_id: String) -> MenuScreen:
 			return ShopScreen.new()
 		"challenges":
 			return ChallengesScreen.new()
+		"challenge_cars":
+			return ChallengeCarsScreen.new()
 		"music_volumes":
 			return MusicVolumesScreen.new()
 		"settings_general":
 			return GeneralSettingsScreen.new()
+		"settings_updates":
+			return UpdatesScreen.new()
 		"settings_audio":
 			return AudioSettingsScreen.new()
 		"tips":
