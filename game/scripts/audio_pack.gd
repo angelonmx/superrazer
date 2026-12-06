@@ -14,6 +14,7 @@ const PACK_ASSET := "superrazer-audio.zip"
 const ZIP_PATH := "user://audio_pack.zip"
 const USER_DIR := "user://audio"
 const API_URL := "https://api.github.com/repos/angelonmx/superrazer/releases/latest"
+const RELEASES_URL := "https://api.github.com/repos/angelonmx/superrazer/releases?per_page=30"
 const MAX_PACK_BYTES := 100 * 1024 * 1024
 ## Optional high-quality pack: real recordings, downloaded on demand from the release asset
 ## superrazer-audio-hq.zip into user://audio_hq. Never bundled; the game works without it.
@@ -152,7 +153,7 @@ func _download_asset(asset: String, zip_path: String, dir: String, max_bytes: in
 	api.timeout = 15.0
 	add_child(api)
 	api.request_completed.connect(_on_api_completed.bind(api))
-	if api.request(API_URL, ["Accept: application/vnd.github+json", "User-Agent: superrazer-audiopack"]) != OK:
+	if api.request(RELEASES_URL if is_hq else API_URL, ["Accept: application/vnd.github+json", "User-Agent: superrazer-audiopack"]) != OK:
 		api.queue_free()
 		download_finished.emit({"ok": false, "error": "no connection"})
 
@@ -163,13 +164,19 @@ func _on_api_completed(result: int, code: int, _headers: PackedStringArray, body
 		download_finished.emit({"ok": false, "error": "no connection"})
 		return
 	var data: Variant = JSON.parse_string(body.get_string_from_utf8())
-	if not data is Dictionary:
+	var releases: Array = []
+	if data is Dictionary:
+		releases = [data]
+	elif data is Array:
+		releases = data
+	else:
 		download_finished.emit({"ok": false, "error": "no connection"})
 		return
-	for asset: Variant in data.get("assets", []):
-		if str(asset.get("name", "")) == _asset:
-			_start_download(str(asset["browser_download_url"]), int(asset.get("size", 0)))
-			return
+	for release: Variant in releases:
+		for asset: Variant in release.get("assets", []):
+			if str(asset.get("name", "")) == _asset:
+				_start_download(str(asset["browser_download_url"]), int(asset.get("size", 0)))
+				return
 	download_finished.emit({"ok": false, "error": "no pack"})
 
 

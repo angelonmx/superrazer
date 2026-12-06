@@ -58,6 +58,25 @@ func _test_audio_pack() -> void:
 	_check(not FileAccess.file_exists("user://evil.txt"), "the extractor refuses path traversal")
 	DirAccess.remove_absolute(zip_path)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://audio/fx/packed_test.txt"))
+	# HQ pack: manifest present, nothing downloaded in a clean test run, extractor targets audio_hq.
+	_check(AudioPack.hq_manifest_files().size() >= 100, "the HQ manifest lists the optional pack")
+	_check(not AudioPack.hq_downloaded(), "the HQ pack is absent until downloaded")
+	_check(EngineBank.hq_engine() == "", "without the pack the bundled engines are used")
+	var hq_zip := ProjectSettings.globalize_path("user://test_hq.zip")
+	var hw := ZIPPacker.new()
+	hw.open(hq_zip)
+	hw.start_file("audio_hq/hqtest/a.txt")
+	hw.write_file("a".to_utf8_buffer())
+	hw.close_file()
+	hw.start_file("audio/outside.txt")
+	hw.write_file("x".to_utf8_buffer())
+	hw.close_file()
+	hw.close()
+	_check(AudioPack._extract_to(hq_zip, AudioPack.HQ_DIR, "audio_hq/") == "", "the HQ extractor accepts a clean pack")
+	_check(AudioPack.has_hq("hqtest/a.txt"), "HQ files land in user://audio_hq")
+	_check(not AudioPack.has_hq("outside.txt"), "HQ extractor ignores entries outside audio_hq")
+	DirAccess.remove_absolute(hq_zip)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://audio_hq/hqtest/a.txt"))
 
 
 func _test_driving_feel() -> void:

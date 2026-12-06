@@ -81,7 +81,7 @@ static var _hq_index: Variant = null
 static func hq_index() -> Dictionary:
 	if _hq_index == null:
 		_hq_index = {}
-		var text := FileAccess.get_file_as_string(AudioPack.HQ_DIR.path_join("index.json"))
+		var text := FileAccess.get_file_as_string(AudioPack.HQ_DIR.path_join("index.json")) if AudioPack.has_hq("index.json") else "{}"
 		var data: Variant = JSON.parse_string(text)
 		if data is Dictionary:
 			_hq_index = data

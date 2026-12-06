@@ -100,3 +100,29 @@ Additional recorded vehicle sounds:
 
 Remaining generated sounds (fuel, landing thuds, exhaust pops, backfire, turbo bang, obstacle ticks,
 earcons, animal calls) are still synthesized in code and use no third-party audio.
+
+Optional high quality sound pack (superrazer-audio-hq.zip, downloaded in-app, not part of the APK)
+Engine loops, sweeps and drive excerpts are cut from these recordings on Wikimedia Commons, all licensed CC BY 3.0
+(https://creativecommons.org/licenses/by/3.0/). Recordings were trimmed, looped with a crossfade, normalised and
+re-encoded; no other changes. Recorder (original YouTube channel) and Commons file:
+  - Adrien's Garage (YouTube): Ford Focus ST - engine and exhaust sound (YouTube BHisGu-3uz8).opus, CC BY 3.0
+  - Binar Yustanto (YouTube): BMW M3 GTR - engine and exhaust sound (YouTube r4qL2wTGcFM).opus, CC BY 3.0
+  - CARSMANIA (YouTube): Porsche 911 GT3 (997) - engine and exhaust sound (YouTube Eh89UkPfUfA).opus, CC BY 3.0
+  - CTF Cars (YouTube): Porsche 918 Spyder - engine and exhaust sound (YouTube LiC9QnoKGA8).opus, CC BY 3.0
+  - Cestni dirkač (YouTube): Ford Mustang GT (S550) - engine and exhaust sound (YouTube 2ceiDjGgpI8).opus, CC BY 3.0
+  - FLETA Media (FLETA) (YouTube): Chevrolet Cruze - engine and exhaust sound (YouTube 4thPAL-pLXc).opus, CC BY 3.0
+  - It's Joel (YouTube): Porsche Boxster with modified exhaust - engine and exhaust sound (YouTube QGjYUeRuap4).opus, CC BY 3.0
+  - Italiansupercarvideo (YouTube): Ferrari FXX-K - engine and exhaust sound (YouTube zjI sSOqoxc).opus, CC BY 3.0
+  - Karz Kreated (YouTube): Ford Taurus SHO - engine and exhaust sound (YouTube vKAc4m3G6Xw).opus, CC BY 3.0
+  - Motor1 (YouTube): Audi RS5 (2013) - engine and exhaust sound (YouTube -kTfft6pBG4).opus, CC BY 3.0
+  - OCG-Olde Carr Guy (YouTube): Chrysler Cordoba - engine and exhaust sound (YouTube dO16ceifY9E).opus, CC BY 3.0
+  - Odonnell Chevy Buick (YouTube): Chevrolet Corvette Z06 - engine and exhaust sound (YouTube 8kg9FOz-zR8).opus, CC BY 3.0
+  - RichReviews (YouTube): Ferrari 488 Pista with modified exhaust - engine and exhaust sound (YouTube mN21wNn scg).opus, CC BY 3.0
+  - Ride in Japan (YouTube): Mazda MX-5 Miata - engine and exhaust sound (YouTube wKeTXxwpkS0).opus, CC BY 3.0
+  - SOL - Supercars of London (YouTube): Aston Martin DB11 - engine and exhaust sound (YouTube 0 oJnnNO Wo).opus, CC BY 3.0
+  - Seb Delanney (YouTube): Ferrari 430 Scuderia with modified exhaust - engine and exhaust sound (YouTube vcr sC4NwP8).opus, CC BY 3.0
+  - Super Cars for you (YouTube): Lamborghini Aventador - engine and exhaust sound (YouTube oMKxhIcSmZs).opus, CC BY 3.0
+  - Triple A Dogs (YouTube): Shelby GT350 - engine and exhaust sound (YouTube tZyiN61fTHI).opus, CC BY 3.0
+  - VITO'S GARAGE (YouTube): Volkswagen Jetta - engine and exhaust sound (YouTube ogWVXLrOlRs).opus, CC BY 3.0
+Short cold-start and rev clips come from the Open Car Sound Library (https://opencarsounds.com), CC0 or CC BY 3.0/4.0, credited
+to their recorders on that site; only clips marked CC0 or CC BY were used.
