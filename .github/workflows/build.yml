@@ -27,30 +27,33 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "build-tools;35.0.1" "platforms;android-35" >/dev/null || true
       - name: Signing key and editor settings
-        # Test builds are debug-signed with the public Android debug key (ci/debug.keystore, password "android"), so they update in place.
-        # If the repo owner adds KEYSTORE_B64 and KEYSTORE_PASSWORD (alias "superrazer") as secrets,
-        # those are used instead.
+        # Test builds are debug-signed with the public Android debug key (ci/debug.keystore, password
+        # "android"), so they update in place. When the repo owner sets KEYSTORE_BASE64,
+        # KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD, the APK is re-signed with that key after the
+        # export (see the "Sign with the release key" step) and the release is published as official.
         env:
-          KS_B64: ${{ secrets.KEYSTORE_B64 }}
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
           KS_PW: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PW: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$KS_B64" ] && [ -n "$KS_PW" ]; then
+          echo "OFFICIAL=false" >> $GITHUB_ENV
+          if [ -n "$KS_B64" ] && [ -n "$KS_PW" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PW" ]; then
             echo "$KS_B64" | base64 -d > $HOME/sign.keystore
-            ALIAS=superrazer
-          else
-            cp ci/debug.keystore $HOME/sign.keystore
-            KS_PW=android
-            ALIAS=androiddebugkey
+            echo "OFFICIAL=true" >> $GITHUB_ENV
           fi
-                    mkdir -p ~/.config/godot
+          mkdir -p ~/.config/godot
           {
             echo '[gd_resource type="EditorSettings" format=3]'
             echo '[resource]'
             echo "export/android/android_sdk_path = \"$ANDROID_HOME\""
             echo "export/android/java_sdk_path = \"$JAVA_HOME\""
-            echo "export/android/debug_keystore = \"$HOME/sign.keystore\""
-            echo "export/android/debug_keystore_user = \"$ALIAS\""
-            echo "export/android/debug_keystore_pass = \"$KS_PW\""
+            echo "export/android/debug_keystore = \"$PWD/ci/debug.keystore\""
+            echo "export/android/debug_keystore_user = \"androiddebugkey\""
+            echo "export/android/debug_keystore_pass = \"android\""
+            echo "export/android/release_keystore = \"$PWD/ci/debug.keystore\""
+            echo "export/android/release_keystore_user = \"androiddebugkey\""
+            echo "export/android/release_keystore_pass = \"android\""
           } > ~/.config/godot/editor_settings-4.7.tres
       - name: Test and export
         run: |
@@ -59,11 +62,34 @@ jobs:
           $GODOT --headless --path game res://tests/reader_test.tscn
           $GODOT --headless --path game res://tests/screens_test.tscn
           mkdir -p build
-          $GODOT --headless --path game --export-debug Android ../build/superrazer.apk
+          if [ "$OFFICIAL" = "true" ]; then EXPORT_FLAG=--export-release; else EXPORT_FLAG=--export-debug; fi
+          $GODOT --headless --path game $EXPORT_FLAG Android ../build/superrazer.apk
           ls -la build
+      - name: Sign with the release key
+        # Re-signs the exported APK with the owner's key. apksigner replaces the placeholder debug
+        # signature and handles a key password that differs from the keystore password, which the
+        # Godot exporter cannot. Fails the build (no debug-key fallback) if a secret is wrong.
+        if: env.OFFICIAL == 'true'
+        env:
+          KS_PW: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PW: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          BT=$ANDROID_HOME/build-tools/35.0.1
+          $BT/zipalign -f -p 4 build/superrazer.apk build/aligned.apk
+          $BT/apksigner sign --ks $HOME/sign.keystore --ks-pass "pass:$KS_PW" --key-pass "pass:$KEY_PW" --ks-key-alias "$KEY_ALIAS" --out build/superrazer-signed.apk build/aligned.apk
+          $BT/apksigner verify --verbose --print-certs build/superrazer-signed.apk
+          mv build/superrazer-signed.apk build/superrazer.apk
+          rm build/aligned.apk
       - uses: actions/upload-artifact@v4
         with: { name: superrazer-apk, path: build/superrazer.apk }
       - name: Release
         if: startsWith(github.ref, 'refs/tags/')
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "${{ github.ref_name }}" build/superrazer.apk --title "${{ github.ref_name }}" --notes "Super Razer test build (debug-signed prerelease)" --prerelease
+        run: |
+          if [ "$OFFICIAL" = "true" ]; then
+            mv build/superrazer.apk build/SuperRazer-Universal-Release.apk
+            gh release create "${{ github.ref_name }}" build/SuperRazer-Universal-Release.apk --title "Super Razer ${{ github.ref_name }}" --notes "Official release. Universal APK (armeabi-v7a + arm64-v8a), version ${{ github.ref_name }}, signed with the owner's key."
+          else
+            gh release create "${{ github.ref_name }}" build/superrazer.apk --title "${{ github.ref_name }}" --notes "Super Razer test build (debug-signed prerelease)" --prerelease
+          fi
