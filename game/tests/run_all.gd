@@ -26,6 +26,48 @@ func _check(condition: bool, message: String) -> void:
 		printerr("FAIL: " + message)
 
 
+func _test_economy_631() -> void:
+	# Angel 2026-12-05: the first car costs around 5000 coins; very expensive tracks exist.
+	var prices: Array[int] = []
+	for id: String in Catalog.VEHICLE_ORDER:
+		var v: Dictionary = Catalog.vehicle_data(id)
+		if not v.has("reward") and int(v["price"]) > 0:
+			prices.append(int(v["price"]))
+	prices.sort()
+	_check(prices[0] >= 5000 and prices[0] <= 6000, "the cheapest car costs around 5000 coins")
+	var stage_prices: Array[int] = []
+	for id: String in Catalog.STAGE_ORDER:
+		stage_prices.append(int(Catalog.STAGES[id]["price"]))
+	stage_prices.sort()
+	_check(stage_prices.any(func(p: int) -> bool: return p >= 2000000), "a track costs over 2 million coins")
+	_check(stage_prices.any(func(p: int) -> bool: return p >= 3000000), "a track costs over 3 million coins")
+	_check(stage_prices.any(func(p: int) -> bool: return p >= 4000000), "a track costs over 4 million coins")
+	_check(int(Catalog.vehicle_data("hauler").get("min_level", 1)) == 5, "prize cars unlock by level")
+	# Apex cars: generated as the player levels up, win-only, deterministic, self-tuned.
+	var a10 := CatalogGen.apex_car(10)
+	_check(CatalogGen.is_apex_id(a10["id"]), "apex car ids are recognized")
+	_check(a10.hash() == CatalogGen.apex_car(10).hash(), "apex cars are deterministic")
+	_check(str(a10["id"]) == "apex_10", "apex car id carries its level")
+	_check(int(a10["price"]) == 0 and a10.has("reward"), "apex cars are won, not bought")
+	var base: Dictionary = Catalog.VEHICLES[a10["base_id"]]
+	_check(float(a10["torque"]) > float(base["torque"]), "apex cars are tuned stronger than their base")
+	_check(Catalog.vehicle_data("apex_10").get("name", "") == a10["name"], "vehicle_data resolves apex cars")
+	_check(int(Catalog.vehicle_data("apex_10").get("min_level", 1)) == 10, "apex cars unlock at their level")
+	_check(Catalog.vehicle_data("apex_10").has("reward"), "apex cars count as challenge cars")
+	_check(float(CatalogGen.apex_car(60)["torque"]) > float(a10["torque"]), "apex cars get stronger with level")
+	# Level challenges reward the apex car from level 10.
+	var ch: Dictionary = Catalog.CHALLENGES["lc_12_2"]
+	_check(ch["reward"]["car"] == "apex_12" and ch["metric"] == "distance", "level challenges reward the apex car")
+	# Tracks level up with the player: a higher player level makes them harder.
+	StageLibrary.set_player_level(1)
+	var spec1 := StageLibrary.get_spec("meadow")
+	StageLibrary.set_player_level(20)
+	var spec20 := StageLibrary.get_spec("meadow")
+	StageLibrary.set_player_level(1)
+	_check(spec20.ramp_floor > spec1.ramp_floor, "owned tracks get harder as the player levels up")
+	_check(spec20.gravity > spec1.gravity, "track gravity rises with the player's level")
+
+
 func _test_v10() -> void:
 	# No level cap: cars reach level 200 and the dearest cost over 10 million coins.
 	_check(Catalog.level_for_distance(Catalog.distance_for_level(200)) == 200, "level 200 is reachable")

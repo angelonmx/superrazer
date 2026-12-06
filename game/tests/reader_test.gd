@@ -118,7 +118,7 @@ func _test_gestures() -> void:
 		texts.append(ScreenReader.describe(item))
 	print("garage items: ", texts)
 	_check(texts.any(func(t: String) -> bool: return t.begins_with("Hatchback, selected")), "garage car button is read")
-	_check(texts.any(func(t: String) -> bool: return t.contains("locked")), "locked cars say so")
+	_check(not texts.any(func(t: String) -> bool: return t.contains("locked")), "garage only lists the cars you own")
 	_check(not ScreenReader.enabled, "reader is off by default")
 	_three_finger_tap()
 	_three_finger_tap()

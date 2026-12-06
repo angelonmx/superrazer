@@ -15,7 +15,7 @@ func _init() -> void:
 func _ready() -> void:
 	var id := GarageScreen.current_vehicle
 	var owned := GameState.owns_vehicle(id)
-	var page := build_page(Catalog.VEHICLES[id]["name"])
+	var page := build_page(str(Catalog.vehicle_data(id)["name"]))
 	var body := UiKit.hbox(24)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(body)
@@ -26,7 +26,7 @@ func _ready() -> void:
 	var column := UiKit.vbox(12)
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(column)
-	var blurb := UiKit.label(Loc.t(Catalog.VEHICLES[id]["blurb"]), 24, UiKit.CREAM_DIM)
+	var blurb := UiKit.label(Loc.t(str(Catalog.vehicle_data(id)["blurb"])), 24, UiKit.CREAM_DIM)
 	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(blurb)
 	var kind := Loc.t("automatic") if GameState.has_automatic(id) else Loc.t("manual")
@@ -72,16 +72,16 @@ func _button(text: String, kind: UiButton.Kind) -> UiButton:
 
 func _select(id: String) -> void:
 	GameState.select_vehicle(id)
-	ScreenReader.speak(Loc.t("%s selected") % Loc.t(Catalog.VEHICLES[id]["name"]))
+	ScreenReader.speak(Loc.t("%s selected") % Loc.t(str(Catalog.vehicle_data(id)["name"])))
 	go("garage")
 
 
 func _play_preview(id: String) -> void:
 	if _preview != null:
 		_preview.queue_free()
-	EngineBank.current_set = Catalog.ENGINE_SET.get(id, "a")
+	EngineBank.current_set = Catalog.engine_set_for(id)
 	_preview = EngineSound.new()
-	_preview.pitch_bias = float(Catalog.ENGINE_PITCH.get(id, 1.0))
+	_preview.pitch_bias = Catalog.engine_pitch_for(id)
 	add_child(_preview)
 	_preview_time = 0.0
 

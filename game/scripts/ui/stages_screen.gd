@@ -31,9 +31,10 @@ func stage_text(stage_id: String) -> String:
 		return Loc.t("%s, locked, %d coins, %s") % [name, price, action]
 	var best := GameState.best_for(stage_id, GameState.selected_vehicle)
 	var best_text := Loc.t("best %d meters") % int(best) if best > 0.0 else Loc.t("no run yet")
+	var level_text := Loc.t("track level %d") % GameState.level()
 	if stage_id == GameState.selected_stage:
-		return Loc.t("%s, selected, %s") % [name, best_text]
-	return Loc.t("%s, available, %s, select") % [name, best_text]
+		return Loc.t("%s, selected, %s, %s") % [name, best_text, level_text]
+	return Loc.t("%s, available, %s, %s, select") % [name, best_text, level_text]
 
 
 func _refresh() -> void:

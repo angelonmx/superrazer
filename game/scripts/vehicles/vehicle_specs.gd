@@ -5,7 +5,7 @@ extends RefCounted
 
 
 static func make(vehicle_id: String) -> VehicleSpec:
-	var data: Dictionary = Catalog.VEHICLES.get(vehicle_id, {})
+	var data: Dictionary = Catalog.vehicle_data(vehicle_id)
 	var spec := _base(str(data.get("base", vehicle_id)))
 	var tune: Dictionary = data.get("tune", {})
 	spec.drive_torque *= float(tune.get("torque", 1.0))

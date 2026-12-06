@@ -46,7 +46,7 @@ const BASE_VEHICLES := {
 		"stats": {"speed": 2, "grip": 2, "stability": 2},
 	},
 	"pickup": {
-		"name": "4x4 Pickup", "price": 2500, "upgrade_base": 180,
+		"name": "4x4 Pickup", "price": 7500, "upgrade_base": 180,
 		"blurb": "All-wheel drive and a long wheelbase. Climbs anything.",
 		"stats": {"speed": 3, "grip": 4, "stability": 4},
 	},
@@ -61,22 +61,22 @@ const BASE_VEHICLES := {
 		"stats": {"speed": 5, "grip": 3, "stability": 2}, "gearbox": "auto",
 	},
 	"zip": {
-		"name": "Zip Mini", "price": 600, "upgrade_base": 100, "base": "hatchback", "hue": 55.0,
+		"name": "Zip Mini", "price": 5000, "upgrade_base": 100, "base": "hatchback", "hue": 55.0,
 		"blurb": "Tiny and light. Quick off the line, easy to flip.",
 		"stats": {"speed": 2, "grip": 2, "stability": 1}, "tune": {"torque": 1.08, "mass": 0.9},
 	},
 	"rally": {
-		"name": "Rally Hatch", "price": 3500, "upgrade_base": 220, "base": "hatchback", "hue": 200.0, "min_level": 3,
+		"name": "Rally Hatch", "price": 9000, "upgrade_base": 220, "base": "hatchback", "hue": 200.0, "min_level": 3,
 		"blurb": "A tuned hatchback with rally tyres. Grips and revs high.",
 		"stats": {"speed": 3, "grip": 4, "stability": 2}, "tune": {"torque": 1.3, "spin": 1.15, "grip": 0.35},
 	},
 	"trail": {
-		"name": "Trail Pickup", "price": 5200, "upgrade_base": 240, "base": "pickup", "hue": 70.0, "min_level": 4,
+		"name": "Trail Pickup", "price": 12000, "upgrade_base": 240, "base": "pickup", "hue": 70.0, "min_level": 4,
 		"blurb": "A lighter pickup with a stronger engine. Fast on rough ground.",
 		"stats": {"speed": 4, "grip": 4, "stability": 3}, "tune": {"torque": 1.2, "spin": 1.1},
 	},
 	"hauler": {
-		"name": "Heavy Hauler", "price": 0, "upgrade_base": 300, "base": "pickup", "hue": 180.0, "gearbox": "auto",
+		"name": "Heavy Hauler", "price": 0, "upgrade_base": 300, "base": "pickup", "hue": 180.0, "gearbox": "auto", "min_level": 5,
 		"reward": "bonus_hunter",
 		"blurb": "A huge automatic truck. Win it by collecting 5 super bonuses in one run.",
 		"stats": {"speed": 4, "grip": 5, "stability": 5}, "tune": {"torque": 1.35, "spin": 1.12, "grip": 0.3},
@@ -87,7 +87,7 @@ const BASE_VEHICLES := {
 		"stats": {"speed": 4, "grip": 5, "stability": 3}, "tune": {"torque": 1.3, "spin": 1.1},
 	},
 	"skyking": {
-		"name": "Sky King", "price": 0, "upgrade_base": 450, "base": "monster", "hue": 250.0, "gearbox": "auto",
+		"name": "Sky King", "price": 0, "upgrade_base": 450, "base": "monster", "hue": 250.0, "gearbox": "auto", "min_level": 8,
 		"reward": "moon_master",
 		"blurb": "An automatic monster built for big jumps. Win it by driving 2000 meters on the Moon.",
 		"stats": {"speed": 5, "grip": 5, "stability": 3}, "tune": {"torque": 1.45, "spin": 1.2, "grip": 0.4},
@@ -98,13 +98,13 @@ const BASE_VEHICLES := {
 		"stats": {"speed": 5, "grip": 4, "stability": 2}, "tune": {"torque": 1.2, "spin": 1.12, "grip": 0.2},
 	},
 	"ghost": {
-		"name": "Ghost Coupe", "price": 0, "upgrade_base": 600, "base": "supercar", "hue": 70.0, "gearbox": "auto",
+		"name": "Ghost Coupe", "price": 0, "upgrade_base": 600, "base": "supercar", "hue": 70.0, "gearbox": "auto", "min_level": 12,
 		"reward": "marathon",
 		"blurb": "The fastest car in the game. Win it by driving 5000 meters in one run.",
 		"stats": {"speed": 5, "grip": 5, "stability": 3}, "tune": {"torque": 1.35, "spin": 1.25, "grip": 0.5},
 	},
 	"city": {
-		"name": "Urban Dart", "price": 1200, "upgrade_base": 110, "base": "hatchback", "hue": 300.0,
+		"name": "Urban Dart", "price": 6000, "upgrade_base": 110, "base": "hatchback", "hue": 300.0,
 		"blurb": "A nimble city car. Light and eager, a good first upgrade project.",
 		"stats": {"speed": 2, "grip": 3, "stability": 2}, "tune": {"torque": 1.12, "mass": 0.95, "grip": 0.1},
 	},
@@ -129,19 +129,19 @@ const BASE_VEHICLES := {
 		"stats": {"speed": 5, "grip": 5, "stability": 3}, "tune": {"torque": 1.3, "spin": 1.2, "grip": 0.45},
 	},
 	"bruiser": {
-		"name": "Bruiser", "price": 0, "upgrade_base": 400, "base": "pickup", "hue": 0.0, "gearbox": "auto",
+		"name": "Bruiser", "price": 0, "upgrade_base": 400, "base": "pickup", "hue": 0.0, "gearbox": "auto", "min_level": 10,
 		"reward": "road_warrior",
 		"blurb": "A tough automatic pickup. Win it with 20 near misses in one run.",
 		"stats": {"speed": 4, "grip": 5, "stability": 5}, "tune": {"torque": 1.55, "spin": 1.18, "grip": 0.4},
 	},
 	"phantom": {
-		"name": "Night Phantom", "price": 0, "upgrade_base": 650, "base": "supercar", "hue": 280.0, "gearbox": "auto",
+		"name": "Night Phantom", "price": 0, "upgrade_base": 650, "base": "supercar", "hue": 280.0, "gearbox": "auto", "min_level": 16,
 		"reward": "inferno_run",
 		"blurb": "A black automatic supercar. Win it by driving 3000 meters in the Inferno.",
 		"stats": {"speed": 5, "grip": 5, "stability": 4}, "tune": {"torque": 1.45, "spin": 1.28, "grip": 0.55},
 	},
 	"bike": {
-		"name": "Scout Bike", "price": 4000, "upgrade_base": 200, "base": "motorcycle", "hue": 15.0, "min_level": 3,
+		"name": "Scout Bike", "price": 10000, "upgrade_base": 200, "base": "motorcycle", "hue": 15.0, "min_level": 3,
 		"blurb": "A light motorbike. Quick to steer, easy to flip.",
 		"stats": {"speed": 3, "grip": 2, "stability": 1}, "tune": {"torque": 1.1, "spin": 1.1},
 	},
@@ -151,7 +151,7 @@ const BASE_VEHICLES := {
 		"stats": {"speed": 4, "grip": 3, "stability": 2}, "tune": {"torque": 1.3, "spin": 1.2, "grip": 0.1},
 	},
 	"tractor": {
-		"name": "Field Tractor", "price": 6000, "upgrade_base": 220, "base": "tractor", "hue": 100.0, "min_level": 4,
+		"name": "Field Tractor", "price": 14000, "upgrade_base": 220, "base": "tractor", "hue": 100.0, "min_level": 4,
 		"blurb": "Slow and unstoppable. Pulls hard up any hill.",
 		"stats": {"speed": 1, "grip": 5, "stability": 3}, "tune": {"torque": 1.2},
 	},
@@ -275,13 +275,28 @@ const BASE_STAGES := {
 		"over": {"terrain_seed": 1999, "noise_frequency": 0.0027, "ramp_floor": 0.6, "ramp_dist": 6000.0, "shape_params": {"amp": 1.15}},
 		"blurb": "Relentless, jagged hills from the first meter. The hardest road.",
 	},
+	"summit": {
+		"name": "Royal Summit", "price": 2200000, "gravity": 870.0, "friction": 0.95, "base": "meadow", "hue": 320.0,
+		"over": {"terrain_seed": 7101, "noise_frequency": 0.0032, "ramp_floor": 1.0, "ramp_dist": 3500.0, "shape_params": {"amp": 1.5}},
+		"blurb": "A crown of brutal peaks at full strength from the first meter. For legends.",
+	},
+	"abyss": {
+		"name": "Abyss of Fire", "price": 3300000, "gravity": 980.0, "friction": 0.7, "base": "desert", "hue": -80.0,
+		"over": {"terrain_seed": 6601, "ramp_floor": 1.0, "ramp_dist": 3000.0, "shape_params": {"wavelength": 1500.0, "crest": 560.0, "roll": 130.0}},
+		"blurb": "The deepest volcanic drops and the heaviest gravity in the game.",
+	},
+	"edge": {
+		"name": "Edge of Space", "price": 4600000, "gravity": 240.0, "friction": 0.85, "base": "moon", "hue": 190.0,
+		"over": {"terrain_seed": 4242, "ramp_floor": 1.0, "ramp_dist": 3000.0, "shape_params": {"cell": 1400.0, "crater_chance": 0.95, "ramp_chance": 1.0}},
+		"blurb": "The lightest gravity, crater after crater. Jumps last forever.",
+	},
 }
-const BASE_STAGE_ORDER: Array[String] = ["meadow", "emerald", "mixed", "desert", "canyon", "giant", "arctic", "tundra", "glacier", "moon", "mars", "crater", "volcano", "storm", "inferno", "nightmare"]
+const BASE_STAGE_ORDER: Array[String] = ["meadow", "emerald", "mixed", "desert", "canyon", "giant", "arctic", "tundra", "glacier", "moon", "mars", "crater", "volcano", "storm", "inferno", "nightmare", "summit", "abyss", "edge"]
 
 
 ## Coins needed to go from `level` to `level + 1`.
 static func upgrade_cost(vehicle_id: String, level: int, key: String = "engine") -> int:
-	var base: int = VEHICLES[vehicle_id]["upgrade_base"]
+	var base: int = vehicle_data(vehicle_id)["upgrade_base"]
 	return int(roundf(base * float(UPGRADE_COST_MULT.get(key, 1.0)) * pow(UPGRADE_GROWTH, level) / 10.0)) * 10
 
 
@@ -384,6 +399,26 @@ static func challenges_up_to(level: int) -> Dictionary:
 		for id: String in gen["order"]:
 			out[id] = gen["challenges"][id]
 	return out
+
+
+## The data for any vehicle id: the static catalog first, then the apex variants that are
+## generated as the player levels up ("apex_<level>"). Empty dictionary for unknown ids.
+static func vehicle_data(vehicle_id: String) -> Dictionary:
+	if VEHICLES.has(vehicle_id):
+		return VEHICLES[vehicle_id]
+	return CatalogGen.apex_car_data(vehicle_id)
+
+
+static func engine_set_for(vehicle_id: String) -> String:
+	if ENGINE_SET.has(vehicle_id):
+		return ENGINE_SET[vehicle_id]
+	return str(vehicle_data(vehicle_id).get("engine_set", "a"))
+
+
+static func engine_pitch_for(vehicle_id: String) -> float:
+	if ENGINE_PITCH.has(vehicle_id):
+		return float(ENGINE_PITCH[vehicle_id])
+	return float(vehicle_data(vehicle_id).get("engine_pitch", 1.0))
 
 
 static func _merge(a: Dictionary, b: Dictionary) -> Dictionary:

@@ -18,7 +18,7 @@ func _reward_text(id: String) -> String:
 	var reward: Dictionary = Catalog.challenges_up_to(GameState.level())[id]["reward"]
 	if reward.has("coins"):
 		return Loc.t("%d coins") % int(reward["coins"])
-	return Loc.t(Catalog.VEHICLES[str(reward["car"])]["name"])
+	return Loc.t(str(Catalog.vehicle_data(str(reward["car"]))["name"]))
 
 
 func _text(id: String) -> String:

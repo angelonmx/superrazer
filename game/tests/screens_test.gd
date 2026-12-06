@@ -24,7 +24,7 @@ func _ready() -> void:
 	Loc._loaded = true
 	Loc.language = "en"
 	GameState.reset_progress()
-	GameState.add_coins(3000)
+	GameState.add_coins(25000)
 	for id in ["main", "garage", "vehicle", "workshop", "shop", "stages", "settings", "settings_general", "settings_audio", "music_volumes", "tips", "about", "reader", "reader_engines", "reader_voices"]:
 		var root := MenuRoot.new()
 		add_child(root)
@@ -55,7 +55,33 @@ func _ready() -> void:
 	_check(not shop2._items.has("car:hauler"), "prize cars are hidden from the shop")
 	_check(not shop2._items.has("car:pickup"), "owned cars are hidden from the shop")
 	_check(shop2._items.has("car:zip"), "buyable cars are still listed")
+	_check(shop2.get_node_or_null("%ChallengeCarsHeader") == null, "challenge cars are hidden before their level")
 	shop2.queue_free()
+	# The garage only lists the cars you own.
+	var garage := GarageScreen.new()
+	add_child(garage)
+	await get_tree().process_frame
+	var garage_names: Array[String] = []
+	for child in garage._column.get_children():
+		garage_names.append(child.name)
+	_check(garage_names.has("Car_hatchback"), "owned cars are in the garage")
+	_check(garage_names.has("Car_pickup"), "the car bought in the shop is in the garage")
+	_check(not garage_names.has("Car_comet"), "unowned cars are not in the garage")
+	garage.queue_free()
+	# Challenge cars appear in their own shop section once the player's level meets them.
+	GameState.record_run("meadow", "hatchback", 21000.0, 10)  # level 10+
+	_check(GameState.level() >= 10, "21000 meters of driving reaches level 10")
+	var shop3 := ShopScreen.new()
+	add_child(shop3)
+	await get_tree().process_frame
+	_check(shop3._items.has("car:hauler"), "prize cars appear in the shop at their level")
+	_check(shop3._items.has("car:apex_10"), "apex cars appear in the shop at their level")
+	_check(shop3._items.has("car:apex_" + str(GameState.level())), "apex cars up to the player's level")
+	_check(shop3.find_child("ChallengeCarsHeader", true, false) != null, "challenge cars have their own header")
+	var challenge_coins := GameState.coins
+	(shop3._items["car:hauler"] as Button).pressed.emit()
+	_check(not GameState.owns_vehicle("hauler") and GameState.coins == challenge_coins, "challenge cars cannot be bought")
+	shop3.queue_free()
 	# Odometer: every car counts its own kilometers, saved to disk.
 	GameState.record_run("meadow", "hatchback", 2500.0, 10)
 	_check(GameState.odometer_for("hatchback") >= 2500.0, "the odometer tracks a car's distance")

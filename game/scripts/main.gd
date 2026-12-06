@@ -111,9 +111,10 @@ func _ready() -> void:
 		for i in BENCH_BOTS:
 			_bots.append(_spawn_vehicle(START_X - 230.0 * (i + 1), true))
 	if not _bench:
-		EngineBank.current_set = Catalog.ENGINE_SET.get(GameState.selected_vehicle, "a")
+		StageLibrary.set_player_level(GameState.level())
+		EngineBank.current_set = Catalog.engine_set_for(GameState.selected_vehicle)
 		var engine := EngineSound.new()
-		engine.pitch_bias = float(Catalog.ENGINE_PITCH.get(GameState.selected_vehicle, 1.0))
+		engine.pitch_bias = Catalog.engine_pitch_for(GameState.selected_vehicle)
 		add_child(engine)
 		engine.bind(_car)
 		_tilt = TiltCue.new()

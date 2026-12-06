@@ -93,6 +93,14 @@ func owns_vehicle(vehicle_id: String) -> bool:
 	return _owned_vehicles.has(vehicle_id)
 
 
+## Every owned vehicle id, including apex variants won in challenges.
+func owned_vehicle_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for id: Variant in _owned_vehicles:
+		ids.append(str(id))
+	return ids
+
+
 func owns_stage(stage_id: String) -> bool:
 	return _owned_stages.has(stage_id)
 
@@ -103,11 +111,11 @@ func level() -> int:
 
 
 func is_reward_car(vehicle_id: String) -> bool:
-	return Catalog.VEHICLES.get(vehicle_id, {}).has("reward")
+	return Catalog.vehicle_data(vehicle_id).has("reward")
 
 
 func required_level(vehicle_id: String) -> int:
-	return int(Catalog.VEHICLES.get(vehicle_id, {}).get("min_level", 1))
+	return int(Catalog.vehicle_data(vehicle_id).get("min_level", 1))
 
 
 func challenge_done(challenge_id: String) -> bool:
@@ -135,18 +143,18 @@ func complete_challenges(stats: Dictionary) -> Array[String]:
 		else:
 			var car := str(reward["car"])
 			_owned_vehicles[car] = true
-			notes.append(Loc.t("Challenge complete: %s. You win the %s.") % [Loc.t(data["name"]), Loc.t(Catalog.VEHICLES[car]["name"])])
+			notes.append(Loc.t("Challenge complete: %s. You win the %s.") % [Loc.t(data["name"]), Loc.t(str(Catalog.vehicle_data(car)["name"]))])
 	if not notes.is_empty():
 		_commit()
 	return notes
 
 
 func buy_vehicle(vehicle_id: String) -> bool:
-	if not Catalog.VEHICLES.has(vehicle_id) or owns_vehicle(vehicle_id):
+	if Catalog.vehicle_data(vehicle_id).is_empty() or owns_vehicle(vehicle_id):
 		return false
 	if is_reward_car(vehicle_id) or level() < required_level(vehicle_id):
 		return false
-	var price: int = Catalog.VEHICLES[vehicle_id]["price"]
+	var price: int = Catalog.vehicle_data(vehicle_id)["price"]
 	if not can_afford(price):
 		return false
 	_coins -= price
@@ -172,9 +180,9 @@ func buy_perk(perk_id: String) -> bool:
 
 
 func has_automatic(vehicle_id: String) -> bool:
-	if not Catalog.VEHICLES.has(vehicle_id):
+	if Catalog.vehicle_data(vehicle_id).is_empty():
 		return false
-	return Catalog.VEHICLES[vehicle_id].get("gearbox", "manual") == "auto" or _autos.has(vehicle_id)
+	return Catalog.vehicle_data(vehicle_id).get("gearbox", "manual") == "auto" or _autos.has(vehicle_id)
 
 
 ## Buys the automatic gearbox for one owned manual car.
@@ -268,7 +276,7 @@ func best_for(stage_id: String, vehicle_id: String) -> float:
 ## It updates the best distance and the lifetime stats only; it never changes the coin
 ## balance. The caller adds the coins with add_coins().
 func record_run(stage_id: String, vehicle_id: String, distance_m: float, coins_earned: int) -> bool:
-	if not Catalog.STAGES.has(stage_id) or not Catalog.VEHICLES.has(vehicle_id):
+	if not Catalog.STAGES.has(stage_id) or Catalog.vehicle_data(vehicle_id).is_empty():
 		push_error("record_run: unknown stage '%s' or vehicle '%s'" % [stage_id, vehicle_id])
 		return false
 	var distance := maxf(distance_m, 0.0)
@@ -440,10 +448,11 @@ func _read_progress(file: ConfigFile) -> void:
 		for id: Variant in saved_challenges:
 			if CatalogGen.is_level_challenge(str(id)):
 				_challenges[str(id)] = true
-	for vehicle_id: String in Catalog.VEHICLES:
-		var meters := _to_float(file.get_value("odometer", vehicle_id, 0.0))
-		if meters > 0.0:
-			_odometer[vehicle_id] = meters
+	if file.has_section("odometer"):
+		for vehicle_id: String in file.get_section_keys("odometer"):
+			var meters := _to_float(file.get_value("odometer", vehicle_id, 0.0))
+			if meters > 0.0:
+				_odometer[vehicle_id] = meters
 	_read_best(file)
 	_runs = maxi(_to_int(file.get_value("stats", "runs", 0)), 0)
 	_total_distance = maxf(_to_float(file.get_value("stats", "total_distance", 0.0)), 0.0)
@@ -453,7 +462,13 @@ func _read_progress(file: ConfigFile) -> void:
 
 
 func _read_upgrades(file: ConfigFile) -> void:
-	for vehicle_id: String in Catalog.VEHICLES:
+	var ids: Array[String] = []
+	for id: String in Catalog.VEHICLES:
+		ids.append(id)
+	for section: String in file.get_sections():
+		if section.begins_with("upgrades.") and not ids.has(section.trim_prefix("upgrades.")):
+			ids.append(section.trim_prefix("upgrades."))
+	for vehicle_id: String in ids:
 		var section := "upgrades." + vehicle_id
 		var levels := {}
 		for key: String in Catalog.UPGRADE_KEYS:
@@ -466,7 +481,11 @@ func _read_best(file: ConfigFile) -> void:
 	for stage_id: String in Catalog.STAGES:
 		var section := "best." + stage_id
 		var per_vehicle := {}
-		for vehicle_id: String in Catalog.VEHICLES:
+		var keys: Array[String] = []
+		if file.has_section(section):
+			for key: String in file.get_section_keys(section):
+				keys.append(key)
+		for vehicle_id: String in keys:
 			var distance := _to_float(file.get_value(section, vehicle_id, 0.0))
 			if distance > 0.0:
 				per_vehicle[vehicle_id] = distance

@@ -18,6 +18,20 @@ func _ready() -> void:
 		if GameState.owns_vehicle(id) or GameState.is_reward_car(id) or GameState.required_level(id) > GameState.level():
 			continue
 		_add_item("car:" + id)
+	# Challenge cars: cars that can only be won in the challenges. They appear as the player
+	# levels up and stay hidden until then.
+	var challenge_ids: Array[String] = []
+	for id: String in Catalog.VEHICLE_ORDER:
+		if GameState.is_reward_car(id) and GameState.required_level(id) <= GameState.level():
+			challenge_ids.append(id)
+	for level in range(CatalogGen.APEX_START_LEVEL, GameState.level() + 1):
+		challenge_ids.append("apex_%d" % level)
+	if not challenge_ids.is_empty():
+		var header := UiKit.label(Loc.t("CHALLENGE CARS"), 26, UiKit.CREAM_DIM)
+		header.name = "ChallengeCarsHeader"
+		_column.add_child(header)
+		for id: String in challenge_ids:
+			_add_item("car:" + id)
 	_refresh()
 
 

@@ -88,4 +88,4 @@ func shift_down() -> bool:
 
 
 static func gearbox_cost(vehicle_id: String) -> int:
-	return int(Catalog.VEHICLES[vehicle_id]["upgrade_base"]) * 10
+	return int(Catalog.vehicle_data(vehicle_id)["upgrade_base"]) * 10

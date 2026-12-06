@@ -4,6 +4,16 @@ extends RefCounted
 ## Catalog.STAGES so the shared contract stays the single source of truth.
 
 static var _cache := {}
+## The player's level. Owned tracks level up with the player: higher levels mean a stronger
+## difficulty ramp and a little more gravity. Set by the game; tests leave it at 1.
+static var player_level := 1
+
+
+static func set_player_level(level: int) -> void:
+	level = maxi(level, 1)
+	if level != player_level:
+		player_level = level
+		_cache.clear()
 
 
 ## Returns the spec for a stage id; unknown ids fall back to the meadow.
@@ -27,6 +37,11 @@ static func get_spec(stage_id: String) -> StageSpec:
 		_vary(spec, data)
 		spec.friction = float(Catalog.STAGES[stage_id]["friction"])
 		spec.gravity = float(Catalog.STAGES[stage_id]["gravity"])
+		if player_level > 1:
+			var t := float(player_level - 1)
+			spec.ramp_floor = minf(1.0, spec.ramp_floor + 0.02 * t)
+			spec.ramp_dist = maxf(1500.0, spec.ramp_dist * pow(0.97, t))
+			spec.gravity *= 1.0 + 0.005 * t
 		_cache[stage_id] = spec
 	return _cache[stage_id]
 

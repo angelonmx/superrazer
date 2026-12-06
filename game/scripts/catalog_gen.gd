@@ -186,7 +186,13 @@ static func spanish() -> Dictionary:
 			for id: String in gen:
 				var c: Dictionary = gen[id]
 				es[c["name"]] = _level_challenge_name_es(int(c["level"]), int(c["slot"]))
+				if str(c["name"]).contains("apex run"):
+					es[c["name"]] = "Nivel %d: carrera apex" % level
 				es[c["text"]] = _level_challenge_text_es(str(c["metric"]), int(c["target"]))
+			if level >= APEX_START_LEVEL:
+				var apex := apex_car(level)
+				es[apex["name"]] = "Apex %s %d" % [str(es.get(BASE_LABEL[apex["base"]], BASE_LABEL[apex["base"]])), level]
+				es[apex["blurb"]] = "Una variante única ganada en el nivel %d. Salió con %d por ciento más de potencia, y aún acepta diez mejoras." % [level, int(roundf((float(apex["tune"]["torque"]) - 1.0) * 100.0))]
 		_spanish = es
 	return _spanish
 
@@ -232,10 +238,18 @@ static func level_challenges(level: int) -> Dictionary:
 		var reward := int(2500.0 * pow(1.045, level) * (1.0 + 0.25 * k)) + rng.randi_range(0, 1000 + level * 50)
 		if level == 2 and k == 0:
 			reward = 5000
-		out[id] = {
+		var entry := {
 			"name": _level_challenge_name(level, k), "text": _level_challenge_text(metric, target),
 			"metric": metric, "target": target, "reward": {"coins": reward}, "level": level, "slot": k,
 		}
+		if k == 2 and level >= APEX_START_LEVEL:
+			# The hard one of each level: a much longer run that wins this level's apex car.
+			entry["metric"] = "distance"
+			entry["target"] = 1500 + level * 250
+			entry["text"] = _level_challenge_text("distance", int(entry["target"]))
+			entry["name"] = "Level %d apex run" % level
+			entry["reward"] = {"car": "apex_%d" % level}
+		out[id] = entry
 		order.append(id)
 	return {"challenges": out, "order": order}
 
@@ -272,3 +286,47 @@ static func _level_challenge_text_es(metric: String, target: int) -> String:
 		"near_misses":
 			return "Haz %d rozaduras en una carrera." % target
 	return "Junta %d super bonos en una carrera." % target
+
+
+## The apex variants: unique cars that can only be won through the level challenges, generated
+## forever as the player levels up. Deterministic per level: same level, same car everywhere.
+## Their tuning grows with the level and has a random twist (e.g. one comes with 50% extra
+## engine power) - there is never a "best car", levelling always offers something better.
+const APEX_START_LEVEL := 10
+
+
+static func is_apex_id(vehicle_id: String) -> bool:
+	if not vehicle_id.begins_with("apex_"):
+		return false
+	return vehicle_id.trim_prefix("apex_").is_valid_int()
+
+
+## The data dictionary for an apex id ("apex_<level>"), or {} for anything else.
+static func apex_car_data(vehicle_id: String) -> Dictionary:
+	if not is_apex_id(vehicle_id):
+		return {}
+	return apex_car(int(vehicle_id.trim_prefix("apex_")))
+
+
+static func apex_car(level: int) -> Dictionary:
+	if level < APEX_START_LEVEL:
+		return {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("apex_car_%d" % level)
+	var base := BASES[rng.randi_range(0, BASES.size() - 1)]
+	var t := minf(float(level - APEX_START_LEVEL) / 190.0, 1.0)
+	# Torque grows with level plus a random twist of up to 50% (a "self-tuned" variant).
+	var power := snappedf(1.4 + 0.012 * level + rng.randf_range(0.0, 0.5), 0.01)
+	var data := {
+		"name": "Apex %s %d" % [BASE_LABEL[base], level],
+		"price": 0, "upgrade_base": 1000 + 40 * level, "base": base,
+		"hue": float(rng.randi_range(0, 359)), "min_level": level,
+		"reward": "lc_%d_2" % level,
+		"blurb": "A one-off variant won at level %d. It left the line with %d percent extra engine power, and it still takes ten upgrades." % [level, int(roundf((power - 1.0) * 100.0))],
+		"stats": {"speed": clampi(3 + int(t * 2.0), 1, 5), "grip": clampi(3 + int(t * 2.0), 1, 5), "stability": clampi(3 + int(t * 2.0), 1, 5)},
+		"tune": {"torque": power, "spin": snappedf(1.15 + 0.004 * level + rng.randf_range(0.0, 0.15), 0.01), "grip": snappedf(0.4 + 0.3 * t + rng.randf_range(0.0, 0.2), 0.01)},
+		"gearbox": "auto",
+		"engine_set": "ev%d" % (level % 3) if base == "spacecar" else ENGINE_SETS[rng.randi_range(0, ENGINE_SETS.size() - 1)],
+		"engine_pitch": snappedf(0.75 + rng.randf_range(0.0, 0.8), 0.01),
+	}
+	return data
