@@ -6,6 +6,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 
 import java.util.Arrays;
 
@@ -30,7 +31,7 @@ public final class UpdaterBridge {
         try {
             Context c = context();
             if (Build.VERSION.SDK_INT < 26 || c.getPackageManager().canRequestPackageInstalls()) return true;
-            Intent intent = new Intent(Intent.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:" + c.getPackageName()));
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             c.startActivity(intent);
