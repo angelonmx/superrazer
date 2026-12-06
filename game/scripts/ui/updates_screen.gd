@@ -50,7 +50,7 @@ func _check_now() -> void:
 
 func _on_checked(info: Dictionary) -> void:
 	if info.get("error", "") != "":
-		_status.text = Loc.t("Could not check. No connection, try again later.")
+		_status.text = Loc.t("No compatible APK was found in this release.") if info.get("error", "") == "no apk" else Loc.t("Could not check. No connection, try again later.")
 	elif info.get("has_update", false):
 		_status.text = Loc.t("New version available: %s") % str(info["tag"])
 		UpdateDialog.show_update(self, str(info["tag"]), int(info["size_bytes"]), str(info["changelog"]), str(info["url"]))

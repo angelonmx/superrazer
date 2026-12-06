@@ -266,7 +266,6 @@ func _shift(up: bool) -> void:
 		return
 	var ok := box.shift_up() if up else box.shift_down()
 	if ok:
-		Sfx.play_shift()
 		_say(Loc.t("Gear %d") % box.gear)
 	else:
 		Sfx.play_out_of_fuel()
@@ -598,9 +597,12 @@ func _tick_car_sounds(delta: float, body: RigidBody2D) -> void:
 	_prev_gas = _car.gas
 	_brake_snd -= delta
 	var speed := body.linear_velocity.x / 1400.0
-	if _car.brake and _car.grounded > 0 and speed > 0.12 and _brake_snd <= 0.0:
-		Sfx.play_brake(speed)
-		_brake_snd = 0.45
+	var slip := _car.slip_ratio()
+	var hard_brake := _car.brake and speed > 0.12
+	var sliding := slip > 0.58 and speed > 0.18
+	if _car.grounded > 0 and (hard_brake or sliding) and _brake_snd <= 0.0:
+		Sfx.play_brake(maxf(speed, slip))
+		_brake_snd = 0.5
 
 
 ## An animal bumped the car: it spends a little fuel.
@@ -609,6 +611,7 @@ func animal_bite(amount: float) -> void:
 
 
 func _on_shifted(_gear: int) -> void:
+	Sfx.play_shift()
 	var level := GameState.upgrade_level(GameState.selected_vehicle, "exhaust")
 	if level >= 2 and _running and randf() < 0.15 * level:
 		Sfx.play_pop(level >= 4)

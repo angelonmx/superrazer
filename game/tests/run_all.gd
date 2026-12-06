@@ -1,12 +1,12 @@
-extends SceneTree
-## Headless test runner: `$GODOT --headless --path game -s res://tests/run_all.gd`.
+extends Node
+## Headless test runner: `$GODOT --headless --path game res://tests/run_all.tscn`.
 ## Exits with code 1 if any check fails.
 
 var _failures := 0
 var _checks := 0
 
 
-func _initialize() -> void:
+func _ready() -> void:
 	_test_upgrade_costs()
 	_test_v09()
 	_test_upgrade_effects()
@@ -18,7 +18,7 @@ func _initialize() -> void:
 	_test_economy_631()
 	_test_driving_feel()
 	print("TESTS %d checks, %d failed" % [_checks, _failures])
-	quit(1 if _failures > 0 else 0)
+	get_tree().quit(1 if _failures > 0 else 0)
 
 
 func _check(condition: bool, message: String) -> void:
@@ -39,6 +39,18 @@ func _test_driving_feel() -> void:
 	var first := box.engine_brake_mult()
 	box.gear = box.count
 	_check(first > box.engine_brake_mult() and box.engine_brake_mult() > 0.0, "engine braking is strongest in low gears")
+	var automatic := Gearbox.new(true)
+	automatic.gear = 5
+	automatic.update(0.01, automatic.cap_of(4) * 0.85, true)
+	_check(automatic.gear == 4 and automatic.shifting(), "automatic kickdown drops a gear under strong throttle")
+	var manual := Gearbox.new(false)
+	manual.assist = true
+	manual.gear = 4
+	manual.update(0.01, manual.cap_of(3) * 0.85, true)
+	_check(manual.gear == 4, "manual transmissions do not use automatic kickdown")
+	_check(is_zero_approx(Vehicle.calculate_slip_ratio(300.0, 300.0)), "a tyre rolling at road speed has no slip")
+	_check(Vehicle.calculate_slip_ratio(200.0, 420.0) > 0.5, "a spinning tyre reports strong slip")
+	_check(Vehicle.calculate_slip_ratio(-400.0, 300.0) <= 1.0, "tyre slip remains normalised")
 
 
 func _test_economy_631() -> void:
@@ -60,18 +72,17 @@ func _test_economy_631() -> void:
 	_check(int(Catalog.vehicle_data("hauler").get("min_level", 1)) == 5, "prize cars unlock by level")
 	# Apex cars: generated as the player levels up, win-only, deterministic, self-tuned.
 	var a10 := CatalogGen.apex_car(10)
-	_check(CatalogGen.is_apex_id(a10["id"]), "apex car ids are recognized")
+	_check(CatalogGen.is_apex_id("apex_10"), "apex car ids are recognized")
 	_check(a10.hash() == CatalogGen.apex_car(10).hash(), "apex cars are deterministic")
-	_check(str(a10["id"]) == "apex_10", "apex car id carries its level")
+	_check(CatalogGen.apex_car_data("apex_10").hash() == a10.hash(), "apex car id resolves its level data")
 	_check(int(a10["price"]) == 0 and a10.has("reward"), "apex cars are won, not bought")
-	var base: Dictionary = Catalog.VEHICLES[a10["base_id"]]
-	_check(float(a10["torque"]) > float(base["torque"]), "apex cars are tuned stronger than their base")
+	_check(float(a10["tune"]["torque"]) > 1.0, "apex cars are tuned stronger than stock")
 	_check(Catalog.vehicle_data("apex_10").get("name", "") == a10["name"], "vehicle_data resolves apex cars")
 	_check(int(Catalog.vehicle_data("apex_10").get("min_level", 1)) == 10, "apex cars unlock at their level")
 	_check(Catalog.vehicle_data("apex_10").has("reward"), "apex cars count as challenge cars")
-	_check(float(CatalogGen.apex_car(60)["torque"]) > float(a10["torque"]), "apex cars get stronger with level")
+	_check(float(CatalogGen.apex_car(60)["tune"]["torque"]) > float(a10["tune"]["torque"]), "apex cars get stronger with level")
 	# Level challenges reward the apex car from level 10.
-	var ch: Dictionary = Catalog.CHALLENGES["lc_12_2"]
+	var ch: Dictionary = Catalog.challenges_up_to(12)["lc_12_2"]
 	_check(ch["reward"]["car"] == "apex_12" and ch["metric"] == "distance", "level challenges reward the apex car")
 	# Tracks level up with the player: a higher player level makes them harder.
 	StageLibrary.set_player_level(1)
@@ -115,7 +126,7 @@ func _test_v10() -> void:
 	_check(SfxBank.build(&"crash") is AudioStreamOggVorbis, "crash uses a real recording")
 	_check(SfxBank.build(&"brake_squeal") is AudioStreamOggVorbis, "brakes use a real recording")
 	_check(SfxBank.build(&"shift") is AudioStreamOggVorbis, "gear shift uses a real recording")
-	_check(SfxBank.build(&"coin") is AudioStreamWAV, "coin stays synthesized")
+	_check(SfxBank.build(&"coin") is AudioStreamOggVorbis, "coin uses a real recording")
 	_check(Weather._stream("amb_0") is AudioStreamOggVorbis, "meadow ambience is a real recording")
 	_check(Weather._stream("thunder") is AudioStreamOggVorbis, "thunder is a real recording")
 	_check(EngineBank.SETS.has("ev0") and EngineBank.FUNDAMENTALS.has(6), "electric engine set exists")

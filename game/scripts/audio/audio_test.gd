@@ -27,6 +27,7 @@ func _initialize() -> void:
 	_check(MusicGrooves.validate().is_empty(), "groove tables valid: %s" % [MusicGrooves.validate()])
 	_test_engine_bank()
 	_test_sfx_bank()
+	_test_recorded_coin()
 	_test_music_bank()
 	print("\nTOTAL synthesis time (engine + sfx + all %d music stages, no file writes): %.0f ms\n" % [MusicGrooves.stage_ids().size(), _generation_ms])
 	_test_engine_maths()
@@ -34,6 +35,7 @@ func _initialize() -> void:
 	await _test_sfx_pool()
 	await _test_engine_node()
 	await _test_engine_bind()
+	await _test_vehicle_v8_overlay()
 	await _test_music_node()
 	print("\n%s (%d failures)" % ["PASS" if _failures.is_empty() else "FAIL", _failures.size()])
 	for failure in _failures:
@@ -92,6 +94,17 @@ func _test_sfx_bank() -> void:
 		var t0 := Time.get_ticks_usec()
 		_report("sfx_%s" % id, AudioSynth.to_stream(SfxBank.build_samples(id)), (Time.get_ticks_usec() - t0) / 1000.0, false)
 	print("sfx total: %.1f ms" % ((Time.get_ticks_usec() - t_all) / 1000.0))
+
+
+func _test_recorded_coin() -> void:
+	print("--- recorded sfx ---")
+	var stream := SfxBank.build(&"coin")
+	_check(stream is AudioStreamOggVorbis, "coin effect loads the recorded Ogg asset")
+	_check(absf(stream.get_length() - 0.9) < 0.02, "recorded coin effect is trimmed to 0.9 seconds")
+	var passby := load("res://audio/fx/traffic_passby.ogg") as AudioStream
+	_check(passby != null and passby.get_length() > 14.0, "real recorded traffic pass-by sample is available")
+	_check(load("res://audio/engine/v8_acceleration.ogg") is AudioStreamOggVorbis, "compressed recorded V8 acceleration loop is available")
+	_check(load("res://audio/engine/v8_deceleration.ogg") is AudioStreamOggVorbis, "compressed recorded V8 coast loop is available")
 
 
 func _test_music_bank() -> void:
@@ -238,6 +251,11 @@ class FakeVehicle extends Node:
 		return spin
 
 
+class FakeV8Vehicle extends FakeVehicle:
+	func engine_sound_variant() -> String:
+		return "v8"
+
+
 func _test_engine_bind() -> void:
 	print("--- EngineSound.bind() ---")
 	var vehicle := FakeVehicle.new()
@@ -265,6 +283,26 @@ func _test_engine_bind() -> void:
 	vehicle.queue_free()
 	await process_frame
 	_check(is_instance_valid(engine) == false or not engine.active, "engine does not outlive its vehicle in a broken state")
+
+
+func _test_vehicle_v8_overlay() -> void:
+	print("--- recorded V8 overlay ---")
+	var vehicle := FakeV8Vehicle.new()
+	root.add_child(vehicle)
+	var engine := EngineSound.new()
+	vehicle.add_child(engine)
+	engine.bind(vehicle)
+	await process_frame
+	_check(engine._v8_players.size() == 2, "V8 vehicle gets recorded acceleration and coast layers")
+	_check(engine._v8_players.size() == 2 and engine._v8_players[0].playing and engine._v8_players[1].playing, "both recorded V8 layers loop")
+	for _i in 30:
+		engine.update(0.8, true, FRAME_DT)
+	_check(engine._v8_players[0].volume_db > engine._v8_players[1].volume_db, "V8 acceleration sample leads under throttle")
+	for _i in 30:
+		engine.update(0.35, false, FRAME_DT)
+	_check(engine._v8_players[1].volume_db > engine._v8_players[0].volume_db, "V8 deceleration sample leads on coast")
+	vehicle.queue_free()
+	await process_frame
 
 
 ## Revving up must be quicker than revving down, and off-throttle must be quieter than on.

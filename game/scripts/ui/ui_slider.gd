@@ -7,12 +7,14 @@ signal value_changed(value: float)
 
 const TRACK_HEIGHT := 18.0
 const KNOB_RADIUS := 20.0
+const FEEDBACK_INTERVAL_MS := 75
 
 var label := ""
 var min_value := 0.0
 var max_value := 100.0
 var step := 5.0
 var unit := "%"
+var _last_feedback_ms := -1000
 var value := 50.0:
 	set(new_value):
 		value = clampf(snappedf(new_value, step), min_value, max_value)
@@ -44,6 +46,7 @@ func nudge(direction: int) -> void:
 	var before := value
 	value = value + step * direction
 	if value != before:
+		_play_value_feedback()
 		value_changed.emit(value)
 
 
@@ -63,7 +66,18 @@ func _gui_input(event: InputEvent) -> void:
 	var before := value
 	value = min_value + ratio * (max_value - min_value)
 	if value != before:
+		_play_value_feedback()
 		value_changed.emit(value)
+
+
+## A short earcon confirms slider movement without flooding the audio bus during a drag.
+func _play_value_feedback() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _last_feedback_ms < FEEDBACK_INTERVAL_MS:
+		return
+	_last_feedback_ms = now
+	var ratio := 0.0 if max_value <= min_value else (value - min_value) / (max_value - min_value)
+	Sfx.play(&"earcon_slider", -10.0, lerpf(0.75, 1.5, ratio))
 
 
 func _draw() -> void:

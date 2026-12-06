@@ -32,8 +32,8 @@ Built with the Godot Engine (MIT License), https://godotengine.org
 Copyright (c) 2014-present Godot Engine contributors. Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
 
 ----------------------------------------------------------------------------------------
-Recorded audio. All files below are released by their authors under CC0 1.0 (public domain
-dedication), as listed on their OpenGameArt.org pages, and are used unchanged.
+Recorded audio. Files below were released by their authors under CC0 1.0 (public domain
+dedication), as listed on their OpenGameArt.org pages. Conversions and edits are noted per asset.
 
 Music (game/audio/music):
   main.ogg      "Cool Highway" by MintoDog         https://opengameart.org/content/cool-highway
@@ -59,7 +59,7 @@ Each car's own engine uses a different set of the six domasx2 loops (see EngineB
 
 Screen reader earcons (flip, explore, activate, screen, slider) are generated in code by game/scripts/audio/sfx_bank.gd. They use no third-party audio.
 
-New recorded audio (v0.10), all CC0 1.0 (public domain) unless noted, converted to mono 22.05 kHz Ogg Vorbis and trimmed:
+New recorded audio (v0.10+), all CC0 1.0 (public domain) unless noted, converted to mono 22.05 kHz Ogg Vorbis and trimmed:
 
 Ambience and weather loops (game/audio/ambience/):
 - amb_0.ogg: "Forest Ambience" by tinyworlds, https://opengameart.org/content/forest-ambience (CC0)
@@ -78,6 +78,9 @@ One-shot effects (game/audio/fx/):
 - meteor.ogg: "explosion.ogg" from "100 CC0 SFX" by rubberduck, https://opengameart.org/content/100-cc0-sfx (CC0)
 - crash.ogg: "metal_04.ogg" from "100 CC0 SFX" by rubberduck, same source (CC0)
 - shift.ogg: "gear02.wav" from "Some sounds" by ziph, https://opengameart.org/content/some-sounds-0 (CC0)
+- coin.ogg: "Coin01.aif" from "Level up, power up, Coin get (13 Sounds)" by WobbleBoxx Workshop,
+  https://opengameart.org/content/level-up-power-up-coin-get-13-sounds (CC0); converted to mono
+  22.05 kHz Ogg Vorbis and trimmed to 0.9 s.
 - brake_squeal.ogg: a segment of "skid-loop.wav" from "Car Tire Skid Squealing" by qubodup,
   https://opengameart.org/content/car-tire-skid-squealing - CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
   Attribution: "Car Tire Skid Squealing" by qubodup, CC-BY 3.0.
@@ -85,5 +88,15 @@ One-shot effects (game/audio/fx/):
 Electric engine loop (game/audio/engine/loop_6.wav): "odd electricity seamless" from "Some sounds" by
 ziph, https://opengameart.org/content/some-sounds-0 (CC0). Used for the space cars.
 
-Remaining generated sounds (coin, fuel, landing thuds, exhaust pops, backfire, turbo bang, obstacle ticks,
+Additional recorded vehicle sounds:
+- game/audio/fx/traffic_passby.ogg: "Car 1" by Yaroslav_Novikov, https://opengameart.org/content/car-1-1,
+  CC0 1.0. Converted from the original stereo 48 kHz WAV to mono 22.05 kHz Ogg Vorbis for spatial traffic playback.
+- game/audio/engine/v8_acceleration.wav and v8_deceleration.wav: "Generic V8 Engine Sound" by DerMeehdrescher,
+  https://opengameart.org/content/generic-v8-engine-sound, CC BY-SA 4.0
+  (https://creativecommons.org/licenses/by-sa/4.0/). The original WAV masters are preserved unchanged as
+  source_audio/v8_acceleration.wav and source_audio/v8_deceleration.wav. Compressed Ogg Vorbis runtime copies
+  game/audio/engine/v8_acceleration.ogg and v8_deceleration.ogg are used as looping acceleration/coast layers
+  for the Supercar and Dragster. Attribution: "Generic V8 Engine Sound" by DerMeehdrescher, CC BY-SA 4.0.
+
+Remaining generated sounds (fuel, landing thuds, exhaust pops, backfire, turbo bang, obstacle ticks,
 earcons, animal calls) are still synthesized in code and use no third-party audio.

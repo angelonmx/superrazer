@@ -3,6 +3,7 @@ config_version=5
 [application]
 
 config/name="Super Razer"
+config/version="1.0.3"
 run/main_scene="res://ui/menu.tscn"
 config/icon="res://icon.svg"
 config/features=PackedStringArray("4.7", "GL Compatibility")

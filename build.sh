@@ -14,7 +14,7 @@ fi
 
 tools/prepare_android.sh
 "$GODOT" --headless --path game --import >/dev/null 2>&1
-"$GODOT" --headless --path game -s res://tests/run_all.gd
+"$GODOT" --headless --path game res://tests/run_all.tscn
 "$GODOT" --headless --path game res://tests/reader_test.tscn
 if [[ "$1" == "test" ]]; then
   exit 0

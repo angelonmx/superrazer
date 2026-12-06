@@ -7,6 +7,7 @@ enum Kind { NORMAL, FAST, WOBBLY, TRUCK }
 
 const BASE_DB := -5.0
 static var _hums: Array[AudioStreamWAV] = []
+static var _passby_stream: AudioStream
 
 var kind := Kind.NORMAL
 var speed := -260.0 ## px/s along x; negative drives left
@@ -15,7 +16,9 @@ var warned := false
 var lane := 0
 var _clock := randf() * 10.0
 var _player: AudioStreamPlayer2D
+var _passby_player: AudioStreamPlayer2D
 var _base_pitch := 1.0
+var _base_passby_pitch := 1.0
 var _base_wobble := 1.0
 
 
@@ -62,6 +65,20 @@ func _ready() -> void:
 	_base_pitch = _player.pitch_scale
 	add_child(_player)
 	_player.play(randf() * 0.8)
+	if kind != Kind.TRUCK:
+		if _passby_stream == null and ResourceLoader.exists("res://audio/fx/traffic_passby.ogg"):
+			_passby_stream = load("res://audio/fx/traffic_passby.ogg") as AudioStream
+		if _passby_stream != null:
+			_passby_player = AudioStreamPlayer2D.new()
+			_passby_player.stream = _passby_stream
+			Lane.make_player(_passby_player, -13.0)
+			_base_passby_pitch = randf_range(0.94, 1.06)
+			_passby_player.pitch_scale = _base_passby_pitch
+			add_child(_passby_player)
+			var relative_speed := maxf(absf(speed - Lane.listener_velocity), 100.0)
+			var time_to_pass := absf(position.x - Lane.listener.x) / relative_speed
+			var pass_peak := minf(8.0, _passby_stream.get_length() - 0.1)
+			_passby_player.play(clampf(pass_peak - time_to_pass, 0.0, _passby_stream.get_length() - 0.1))
 
 
 func _physics_process(delta: float) -> void:
@@ -85,3 +102,6 @@ func apply_lane() -> void:
 func _process(_delta: float) -> void:
 	Lane.place(_player, global_position.x, lane, BASE_DB)
 	_player.pitch_scale = _base_pitch * _base_wobble * Lane.doppler(global_position.x)
+	if _passby_player != null:
+		Lane.place(_passby_player, global_position.x, lane, -13.0)
+		_passby_player.pitch_scale = _base_passby_pitch * Lane.doppler(global_position.x)

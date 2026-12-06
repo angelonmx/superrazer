@@ -101,6 +101,24 @@ func _ready() -> void:
 	_check(Updates.autocheck_enabled(), "update autocheck switch persists")
 	Updates.set_autocheck(false)
 	_check(Updates.is_newer("v1.1.0") and not Updates.is_newer("v1.0.0") and not Updates.is_newer("v0.9.0"), "update version comparison")
+	var project_version := Updates.current_version()
+	_check(project_version == "1.0.3", "updater reads the project's current version")
+	ProjectSettings.set_setting("application/config/version", "1.1.0")
+	_check(not Updates.is_newer("v1.1.0") and Updates.is_newer("v1.1.1"), "updater stops offering the installed release version")
+	ProjectSettings.set_setting("application/config/version", project_version)
+	var apk_assets: Array = [
+		{"name": "superrazer-arm64.apk", "size": 1},
+		{"name": "SuperRazer-Universal-Release.apk", "size": 2},
+	]
+	_check(Updates.select_apk_asset(apk_assets).get("name", "") == "SuperRazer-Universal-Release.apk", "updater prefers the universal release APK")
+	_check(Updates.select_apk_asset([{"name": "arm64.apk"}, {"name": "x86.apk"}]).is_empty(), "updater refuses ambiguous split APKs")
+	_check(Updates.is_allowed_apk_url("https://github.com/angelonmx/superrazer/releases/download/v1.1.0/SuperRazer-Universal-Release.apk") and not Updates.is_allowed_apk_url("https://example.com/update.apk"), "updater restricts APK downloads to this GitHub release")
+	var update_dialog := UpdateDialog.show_update(self, "v1.1.0", 1, "", "")
+	update_dialog._show_error("Permanent update error", false)
+	_check(not update_dialog._primary.disabled and update_dialog._primary.text == Loc.t("Close"), "permanent update errors have an active Close button")
+	update_dialog._on_primary_pressed()
+	await get_tree().process_frame
+	_check(not is_instance_valid(update_dialog), "the update error Close button dismisses the dialog")
 	updates_screen.queue_free()
 	var challenge_coins := GameState.coins
 	(shop3._items["car:hauler"] as Button).pressed.emit()

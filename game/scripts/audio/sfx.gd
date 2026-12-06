@@ -1,6 +1,6 @@
 class_name Sfx
 extends RefCounted
-## Sound effects: a cached bank of synthesised one-shots played through a small pool of players.
+## Sound effects: a cached bank of recorded or synthesised one-shots played through a small player pool.
 ##
 ## All helpers are static: `Sfx.play_coin()`. Call `Sfx.warm_up()` once (main's _ready) so the bank
 ## is built and the pool is in the tree before the first sound is needed; a sound requested before

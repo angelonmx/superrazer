@@ -66,6 +66,7 @@ var _dust: Array[CPUParticles2D] = []
 var _dummy: Node2D
 var _has_crashed := false
 var _spin_ratio := 0.0
+var _slip_ratio := 0.0
 var gearbox := Gearbox.new()
 
 
@@ -124,6 +125,21 @@ func spin_ratio() -> float:
 	return _spin_ratio
 
 
+## Optional recorded engine overlay selected by this vehicle's specification.
+func engine_sound_variant() -> String:
+	return _spec.recorded_engine if _spec != null else ""
+
+
+## Greatest tyre slip on a grounded wheel this physics frame, from 0 (rolling) to 1 (sliding).
+func slip_ratio() -> float:
+	return _slip_ratio
+
+
+static func calculate_slip_ratio(ground_speed: float, wheel_speed: float) -> float:
+	var scale := maxf(maxf(absf(ground_speed), absf(wheel_speed)), 180.0)
+	return clampf(absf(ground_speed - wheel_speed) / scale, 0.0, 1.0)
+
+
 func _ready() -> void:
 	if _spec == null:
 		setup(DEFAULT_ID)
@@ -146,16 +162,22 @@ func _physics_process(delta: float) -> void:
 	var axis := chassis.global_transform.y
 	var applied := 0.0
 	var spin := 0.0
+	var worst_slip := 0.0
 	grounded = 0
 	for i in _rigs.size():
 		var wheel := _rigs[i]
 		var contact_force := _apply_suspension(i, wheel, axis)
 		if wheel.touching:
 			grounded += 1
+			var tangent := Vector2(-wheel.ground_normal.y, wheel.ground_normal.x)
+			var ground_speed := wheel.linear_velocity.dot(tangent)
+			var wheel_speed := wheel.angular_velocity * _spec.wheel_radius
+			worst_slip = maxf(worst_slip, calculate_slip_ratio(ground_speed, wheel_speed))
 		applied += _apply_drive(i, wheel, contact_force)
 		spin += absf(wheel.angular_velocity)
 		_update_wheel_visuals(i, wheel)
 	var spin_fraction := clampf(spin / (_rigs.size() * _max_spin), 0.0, 1.0)
+	_slip_ratio = worst_slip
 	gearbox.assist = gearbox.automatic or is_bot or autopilot
 	gearbox.update(delta, spin_fraction, gas)
 	_spin_ratio = gearbox.rpm_ratio(spin_fraction)

@@ -21,7 +21,10 @@ jobs:
           mkdir -p ~/.local/share/godot/export_templates/4.7.2.stable
           unzip -q t.tpz -d tpl && cp -r tpl/templates/* ~/.local/share/godot/export_templates/4.7.2.stable/
           echo "GODOT=$PWD/Godot_v${V}_linux.x86_64" >> $GITHUB_ENV
-      - name: Android build template (adds the text-to-speech manifest entry)
+      - name: Set Android version from release tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: python3 tools/set_android_version.py "$GITHUB_REF_NAME"
+      - name: Android build template (adds TTS and in-app updater manifest entries)
         run: tools/prepare_android.sh $HOME/.local/share/godot/export_templates/4.7.2.stable/android_source.zip
       - name: Android SDK
         run: |
@@ -58,7 +61,7 @@ jobs:
       - name: Test and export
         run: |
           $GODOT --headless --path game --import >/dev/null 2>&1 || true
-          $GODOT --headless --path game -s res://tests/run_all.gd
+          $GODOT --headless --path game res://tests/run_all.tscn
           $GODOT --headless --path game res://tests/reader_test.tscn
           $GODOT --headless --path game res://tests/screens_test.tscn
           mkdir -p build
@@ -68,6 +71,7 @@ jobs:
           # The update checker needs network access; fail the build if the manifest lost it.
           $ANDROID_HOME/build-tools/35.0.1/aapt dump permissions build/superrazer.apk
           $ANDROID_HOME/build-tools/35.0.1/aapt dump permissions build/superrazer.apk | grep "uses-permission: name='android.permission.INTERNET'"
+          $ANDROID_HOME/build-tools/35.0.1/aapt dump permissions build/superrazer.apk | grep "uses-permission: name='android.permission.REQUEST_INSTALL_PACKAGES'"
       - name: Sign with the release key
         # Re-signs the exported APK with the owner's key. apksigner replaces the placeholder debug
         # signature and handles a key password that differs from the keystore password, which the

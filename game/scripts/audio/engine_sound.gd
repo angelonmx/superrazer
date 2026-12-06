@@ -41,6 +41,7 @@ var _clock := 0.0
 var _vehicle: Node
 var _warned := false
 var _players: Array[AudioStreamPlayer] = []
+var _v8_players: Array[AudioStreamPlayer] = []
 
 
 func _ready() -> void:
@@ -63,6 +64,8 @@ func _exit_tree() -> void:
 ## Follows `vehicle` every frame (needs `spin_ratio()` and `gas`; fades out on its `crashed` signal).
 func bind(vehicle: Node) -> void:
 	_vehicle = vehicle
+	if vehicle.has_method("engine_sound_variant") and vehicle.call("engine_sound_variant") == "v8":
+		_add_recorded_v8_layers()
 	if vehicle.has_signal("crashed") and not vehicle.is_connected("crashed", _on_vehicle_crashed):
 		vehicle.connect("crashed", _on_vehicle_crashed)
 
@@ -119,6 +122,8 @@ func _apply() -> void:
 	var weights := EngineBank.layer_weights(_rpm)
 	var wobble := 1.0 + sin(_clock * TAU * IDLE_WOBBLE_HZ) * IDLE_WOBBLE_DEPTH * (1.0 - _rpm)
 	var master_db := MASTER_DB + lerpf(OFF_THROTTLE_DB, 0.0, _load) + AIRBORNE_DB * _air
+	if not _v8_players.is_empty():
+		master_db -= 3.0
 	if _rpm > 0.96 and _load > 0.8 and _air < 0.5:
 		master_db -= 5.0 * (0.5 + 0.5 * sin(_clock * TAU * 15.0)) # rev limiter: the engine strains at its limit
 	for i in _players.size():
@@ -128,14 +133,43 @@ func _apply() -> void:
 		var player := _players[i]
 		player.volume_db = SILENT_DB if gain < MIN_GAIN else layer_db + linear_to_db(gain)
 		player.pitch_scale = EngineBank.layer_pitch(i, _rpm) * pitch_bias * wobble
+	if _v8_players.size() == 2:
+		var recorded_pitch := lerpf(0.82, 1.22, _rpm) * pitch_bias * wobble
+		var accel_gain := clampf(_load * _fade, 0.0, 1.0)
+		var coast_gain := clampf((0.2 + 0.8 * (1.0 - _load)) * (0.35 + 0.65 * _rpm) * _fade, 0.0, 1.0)
+		_v8_players[0].volume_db = SILENT_DB if accel_gain < MIN_GAIN else MASTER_DB - 8.0 + linear_to_db(accel_gain)
+		_v8_players[1].volume_db = SILENT_DB if coast_gain < MIN_GAIN else MASTER_DB - 10.0 + linear_to_db(coast_gain)
+		for player in _v8_players:
+			player.pitch_scale = recorded_pitch
+
+
+func _add_recorded_v8_layers() -> void:
+	for path in ["res://audio/engine/v8_acceleration.ogg", "res://audio/engine/v8_deceleration.ogg"]:
+		if not ResourceLoader.exists(path):
+			push_warning("EngineSound: missing recorded V8 sample %s" % path)
+			return
+		var source := load(path) as AudioStreamOggVorbis
+		if source == null:
+			push_warning("EngineSound: unsupported recorded V8 sample %s" % path)
+			return
+		var stream := source.duplicate() as AudioStreamOggVorbis
+		stream.loop = true
+		var player := AudioStreamPlayer.new()
+		player.stream = stream
+		player.bus = AudioBuses.engine_bus()
+		player.volume_db = SILENT_DB
+		add_child(player)
+		_v8_players.append(player)
+	_start_players()
+	_apply()
 
 
 func _start_players() -> void:
-	for player in _players:
+	for player in _players + _v8_players:
 		if not player.playing:
 			player.play()
 
 
 func _stop_players() -> void:
-	for player in _players:
+	for player in _players + _v8_players:
 		player.stop()

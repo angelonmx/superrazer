@@ -14,6 +14,7 @@ const AUTO_TORQUE := 1.06
 const LOW_GEAR_TORQUE := 0.5
 const UPSHIFT_AT := 0.95
 const DOWNSHIFT_AT := 0.75
+const KICKDOWN_AT := 0.9
 
 var automatic := false
 var gear := 1
@@ -75,7 +76,11 @@ func update(delta: float, spin_fraction: float, gas: bool) -> void:
 	_cut = maxf(_cut - delta, 0.0)
 	if _cut > 0.0 or not assist:
 		return
-	if gas and gear < count and spin_fraction >= cap_fraction() * UPSHIFT_AT:
+	if automatic and gas and gear > 1 and spin_fraction < cap_of(gear - 1) * KICKDOWN_AT:
+		gear -= 1
+		_cut = AUTO_CUT * cut_scale
+		shifted.emit(gear)
+	elif gas and gear < count and spin_fraction >= cap_fraction() * UPSHIFT_AT:
 		gear += 1
 		_cut = (AUTO_CUT if automatic else MANUAL_CUT) * cut_scale
 		shifted.emit(gear)

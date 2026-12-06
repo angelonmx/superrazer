@@ -46,6 +46,7 @@ func _physics_process(delta: float) -> void:
 	var px := _car.chassis.global_position.x
 	_listener.global_position = _car.chassis.global_position
 	Lane.listener = _car.chassis.global_position
+	Lane.listener_velocity = _car.chassis.linear_velocity.x
 	_spawn_traffic(delta, px)
 	_check_obstacles(px)
 	_check_cars(px)

@@ -26,6 +26,7 @@ const WINDOW: Array[Vector2] = [
 
 
 func _init() -> void:
+	recorded_engine = "v8"
 	mass = 12.0
 	gyration = 60.0
 	center_of_mass = Vector2(-14.0, 6.0)

@@ -11,6 +11,7 @@ const NAMES := {-1: "left lane", 0: "center lane", 1: "right lane"}
 
 static var current := 0
 static var listener := Vector2.ZERO
+static var listener_velocity := 0.0
 
 
 static func name_of(lane: int) -> String:

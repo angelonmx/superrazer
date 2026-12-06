@@ -16,6 +16,7 @@ const OUTLINE: Array[Vector2] = [
 
 
 func _init() -> void:
+	recorded_engine = "v8"
 	mass = 8.0
 	gyration = 66.0
 	center_of_mass = Vector2(-14.0, 6.0)

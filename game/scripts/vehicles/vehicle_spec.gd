@@ -14,6 +14,8 @@ class Strut:
 
 ## Hue turn in degrees applied to the painted body, so one design can be several colours.
 var hue := 0.0
+## Optional recorded motor layer, e.g. the separately licensed V8 acceleration/deceleration pair.
+var recorded_engine := ""
 
 # Body
 var mass := 10.0

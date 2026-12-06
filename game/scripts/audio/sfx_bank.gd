@@ -1,7 +1,7 @@
 class_name SfxBank
 extends RefCounted
-## Synthesises every one-shot sound effect from sine glides, bells and filtered noise.
-## Each recipe returns a peak-normalised AudioStreamWAV; Sfx sets the level when it plays one.
+## Provides recorded one-shot effects where available, with synthesised recipes as fallbacks.
+## Synthesised recipes return a peak-normalised AudioStreamWAV; Sfx sets the level when it plays one.
 
 const PEAK := 0.9
 const IDS: Array[StringName] = [
