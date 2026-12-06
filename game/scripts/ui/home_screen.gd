@@ -32,7 +32,7 @@ func _build_left_column() -> VBoxContainer:
 func _build_drive_button() -> UiButton:
 	var drive := UiButton.create("", UiButton.Kind.PRIMARY, DRIVE_HEIGHT)
 	drive.name = "Drive"
-	var vehicle_name: String = Loc.t(Catalog.VEHICLES[GameState.selected_vehicle]["name"])
+	var vehicle_name: String = Loc.t(str(Catalog.vehicle_data(GameState.selected_vehicle)["name"]))
 	var stage_name: String = Loc.t(Catalog.STAGES[GameState.selected_stage]["name"])
 	drive.set_rows("DRIVE", -1, 72)
 	var detail := UiKit.label("%s  -  %s" % [vehicle_name, stage_name], 26, UiKit.INK)
@@ -65,7 +65,7 @@ func _build_right_column() -> VBoxContainer:
 	_showcase.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_showcase.custom_minimum_size = Vector2(0.0, 300.0)
 	column.add_child(_showcase)
-	var vehicle_name: String = Catalog.VEHICLES[GameState.selected_vehicle]["name"]
+	var vehicle_name: String = str(Catalog.vehicle_data(GameState.selected_vehicle)["name"])
 	var name_label := UiKit.label(vehicle_name, 40, UiKit.CREAM, true)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(name_label)

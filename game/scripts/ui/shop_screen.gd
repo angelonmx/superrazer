@@ -45,7 +45,7 @@ func _add_item(key: String) -> void:
 
 func _info(key: String) -> Dictionary:
 	var parts := key.split(":")
-	var data: Dictionary = Catalog.PERKS[parts[1]] if parts[0] == "perk" else Catalog.VEHICLES[parts[1]]
+	var data: Dictionary = Catalog.PERKS[parts[1]] if parts[0] == "perk" else Catalog.vehicle_data(parts[1])
 	var owned := GameState.owns_perk(parts[1]) if parts[0] == "perk" else GameState.owns_vehicle(parts[1])
 	var is_perk: bool = parts[0] == "perk"
 	return {"name": Loc.t(data["name"]), "price": int(data["price"]), "owned": owned, "perk": is_perk,
