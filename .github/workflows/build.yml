@@ -65,6 +65,9 @@ jobs:
           if [ "$OFFICIAL" = "true" ]; then EXPORT_FLAG=--export-release; else EXPORT_FLAG=--export-debug; fi
           $GODOT --headless --path game $EXPORT_FLAG Android ../build/superrazer.apk
           ls -la build
+          # The update checker needs network access; fail the build if the manifest lost it.
+          $ANDROID_HOME/build-tools/35.0.1/aapt dump permissions build/superrazer.apk
+          $ANDROID_HOME/build-tools/35.0.1/aapt dump permissions build/superrazer.apk | grep "uses-permission: android:name='android.permission.INTERNET'"
       - name: Sign with the release key
         # Re-signs the exported APK with the owner's key. apksigner replaces the placeholder debug
         # signature and handles a key password that differs from the keystore password, which the

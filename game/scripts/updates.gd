@@ -7,8 +7,8 @@ extends Node
 signal checked(info: Dictionary)
 
 const CFG_PATH := "user://updates.cfg"
-const CURRENT_VERSION := "1.0.1"
-const CURRENT_VERSION_CODE := 1001
+const CURRENT_VERSION := "1.0.2"
+const CURRENT_VERSION_CODE := 1002
 const API_URL := "https://api.github.com/repos/angelonmx/superrazer/releases/latest"
 const RELEASES_URL := "https://github.com/angelonmx/superrazer/releases/latest"
 
